@@ -12,7 +12,7 @@ return new class extends Migration
  public function up(): void
     {
         //
-              Schema::create('activity_logs', function (Blueprint $table) {
+        Schema::create('activity_logs', function (Blueprint $table) {
         $table->id();
         $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
         $table->string('event'); // e.g., 'login', 'export_report'
@@ -21,6 +21,8 @@ return new class extends Migration
         $table->text('user_agent')->nullable();
         $table->text('rfa_reference')->nullable();
         $table->text('status')->nullable();
+        $table->text('artwork_id')->nullable();
+        $table->text('remarks')->nullable();
         
         $table->timestamps();
         });;

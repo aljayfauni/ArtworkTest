@@ -35,9 +35,12 @@ class ArtworkController extends Controller
 
     // ]); 
 
+     $user   = auth()->user();
+    $userId = $user->id;
+
     // Fetch the target submission
     $rfa = AoModel::where('rfa_reference', $request->item_id)->first();
- 
+     $modelId = $rfa->id ?? 0;
     $users= User::whereNotNull('email')->get();
    
     // Fetch all recipient emails linked to this submission batch
@@ -49,6 +52,51 @@ class ArtworkController extends Controller
     
     // Fetch all available system users to populate options
    // $users = User::all();
+
+    HistoryLog::create([
+        'user_id'       => $userId,
+        'rfa_reference' => $rfa->rfa_reference,
+        'model_type'    => AoModel::class,
+        'model_id'      => $modelId,
+        'status'        => $rfa ? $rfa->status : null,
+        'old_values'    => null,
+        'new_values'    => ['rfa_reference' => $rfa],
+        'remarks'       => 'Viewed RFA Artwork file detail.',
+    ]);
+
+    // 2. ACTION TAKEN LOG
+    ActionTakenLog::create([
+        'user_id'       => $userId,
+        'rfa_reference' => $rfa->rfa_reference,
+        'subject_type'  => AoModel::class,
+        'subject_id'    => $modelId,
+        'action'        => 'Viewed RFA Artwork detail',
+        'remarks'       => 'Accessed artwork file detail page',
+    ]);
+
+    // 3. ACTIVITY LOG
+    ActivityLog::create([
+        'user_id'       => $userId,
+        'rfa_reference' => $rfa->rfa_reference,
+        'event'         => 'viewed_rfa_detail',
+        'description'   => "{$user->name} viewed Artwork - {$rfa->client_name}.",
+        'ip_address'    => $request->ip(),
+        'user_agent'    => $request->userAgent(),
+    ]);
+
+    // 4. AUDIT LOG
+    AuditLog::create([
+        'user_id'        => $userId,
+        'rfa_reference'  => $rfa->rfa_reference,
+        'auditable_type' => AoModel::class,
+        'auditable_id'   => $modelId,
+        'event'          => 'rfa_detail_viewed',
+        'metadata'       => ['rfa_reference' => $rfa],
+        'url'            => $request->fullUrl(),
+        'ip_address'     => $request->ip(),
+        'user_agent'     => $request->userAgent(),
+    ]);
+
     $item_detail = $rfa;
     return view('gd.artwork_file_detail', compact('item_detail', 'selectedEmails', 'users'));
         
@@ -79,78 +127,153 @@ class ArtworkController extends Controller
 public function toAddItemCode(Request $request)
 {
     // Fetch the target submission
-    $rfa = AoModel::where('rfa_reference', $request->item_id)->first();
+    // $rfa = AoModel::where('rfa_reference', $request->item_id)->first();
 
-    if ($rfa) {
-        $user    = auth()->user();
-        $ref     = trim($rfa->rfa_reference);
-        $modelId = $rfa->id;
+    // if ($rfa) {
+    //     $user    = auth()->user();
+    //     $ref     = trim($rfa->rfa_reference);
+    //     $modelId = $rfa->id;
 
-        // Check kung nabuksan na dati ang Add Item Code para sa RFA na ito
-        $isReopen = HistoryLog::where('rfa_reference', $ref)
-            ->where('remarks', 'LIKE', '%Add Item Code%')
-            ->exists();
+    //     // Check kung nabuksan na dati ang Add Item Code para sa RFA na ito
+    //     $isReopen = HistoryLog::where('rfa_reference', $ref)
+    //         ->where('remarks', 'LIKE', '%Add Item Code%')
+    //         ->exists();
 
-        $remark = $isReopen
-            ? 'Re-opened Add Item Code.'
-            : 'Started adding Item Code.';
+    //     $remark = $isReopen
+    //         ? 'Re-opened Add Item Code.'
+    //         : 'Started adding Item Code.';
 
-        // 1. HISTORY LOG (Marks T0 start time for Item Code creation)
-        HistoryLog::create([
-            'user_id'       => $user->id,
+    //     // 1. HISTORY LOG (Marks T0 start time for Item Code creation)
+    //     HistoryLog::create([
+    //         'user_id'       => $user->id,
+    //         'rfa_reference' => $ref,
+    //         'model_type'    => AoModel::class,
+    //         'model_id'      => $modelId,
+    //         'status'        => null,
+    //         'old_values'    => null,
+    //         'new_values'    => ['rfa_reference' => $ref],
+    //         'remarks'       => $remark,
+    //     ]);
+
+    //     // 2. ACTION TAKEN LOG
+    //     ActionTakenLog::create([
+    //         'user_id'       => $user->id,
+    //         'rfa_reference' => $ref,
+    //         'subject_type'  => AoModel::class,
+    //         'subject_id'    => $modelId,
+    //         'action'        => $remark,
+    //         'remarks'       => "{$remark} ({$ref})",
+    //     ]);
+
+    //     // 3. ACTIVITY LOG
+    //     ActivityLog::create([
+    //         'user_id'       => $user->id,
+    //         'rfa_reference' => $ref,
+    //         'event'         => $isReopen ? 'reopened_add_itemcode' : 'started_add_itemcode',
+    //         'description'   => "{$user->name} - {$remark} ({$ref})",
+    //         'ip_address'    => request()->ip(),
+    //         'user_agent'    => request()->userAgent(),
+    //     ]);
+
+    //     // 4. AUDIT LOG
+    //     AuditLog::create([
+    //         'user_id'        => $user->id,
+    //         'rfa_reference'  => $ref,
+    //         'auditable_type' => AoModel::class,
+    //         'auditable_id'   => $modelId,
+    //         'event'          => $isReopen ? 'reopened_add_itemcode' : 'started_add_itemcode',
+    //         'metadata'       => ['rfa_reference' => $ref],
+    //         'url'            => request()->fullUrl(),
+    //         'ip_address'     => request()->ip(),
+    //         'user_agent'     => request()->userAgent(),
+    //     ]);
+    // }
+
+    // $users = User::whereNotNull('email')->get();
+
+    // // Fixed: gamitin ang $rfa->rfa_reference imbes na buong $rfa object
+    // $selectedEmails = AoModel::where('rfa_reference', $rfa->rfa_reference ?? $request->item_id)
+    //     ->pluck('to_email')
+    //     ->toArray();
+
+    // $item_detail = $rfa;
+
+    // return view('ao.add_item_code', compact('item_detail', 'selectedEmails', 'users'));
+
+
+$rfa = AoModel::where('rfa_reference', $request->item_id)->first();
+
+if ($rfa) {
+    $user    = auth()->user();
+    $ref     = trim($rfa->rfa_reference);
+    $modelId = $rfa->id;
+
+    // Check kung nabuksan na dati ang Add Item Code para sa RFA na ito
+    $isReopen = HistoryLog::where('rfa_reference', $ref)
+        ->where('remarks', 'LIKE', '%Started adding Item Code.%')
+        ->exists();
+
+    $remark = $isReopen ? 'Re-opened Add Item Code' : 'Started adding Item Code';
+
+    // 1. HISTORY LOG (Marks T0 start time for Item Code creation)
+    HistoryLog::create([
+        'user_id'       => $user->id,
+        'rfa_reference' => $ref,
+        'model_type'    => AoModel::class,
+        'model_id'      => $modelId,
+        'status'        => null,
+        'old_values'    => null,
+        'new_values'    => ['rfa_reference' => $ref],
+        'remarks'       => $remark,
+    ]);
+
+    // 2. ACTION TAKEN LOG
+    ActionTakenLog::create([
+        'user_id'       => $user->id,
+        'rfa_reference' => $ref,
+        'subject_type'  => AoModel::class,
+        'subject_id'    => $modelId,
+        'action'        => $remark,
+        'remarks'       => "{$remark}: {$ref}",
+    ]);
+
+    // 3. ACTIVITY LOG
+    ActivityLog::create([
+        'user_id'       => $user->id,
+        'rfa_reference' => $ref,
+        'event'         => $isReopen ? 'reopened_add_itemcode' : 'started_add_itemcode',
+        'description'   => "{$user->name} {$remark} ({$ref})",
+        'ip_address'    => $request->ip(),
+        'user_agent'    => $request->userAgent(),
+    ]);
+
+    // 4. AUDIT LOG
+    AuditLog::create([
+        'user_id'        => $user->id,
+        'rfa_reference'  => $ref,
+        'auditable_type' => AoModel::class,
+        'auditable_id'   => $modelId,
+        'event'          => $isReopen ? 'reopened_add_itemcode' : 'started_add_itemcode',
+        'metadata'       => [
             'rfa_reference' => $ref,
-            'model_type'    => AoModel::class,
-            'model_id'      => $modelId,
-            'status'        => null,
-            'old_values'    => null,
-            'new_values'    => ['rfa_reference' => $ref],
-            'remarks'       => $remark,
-        ]);
+            'url'           => $request->fullUrl(),
+        ],
+        'ip_address'     => $request->ip(),
+        'user_agent'     => $request->userAgent(),
+    ]);
+}
 
-        // 2. ACTION TAKEN LOG
-        ActionTakenLog::create([
-            'user_id'       => $user->id,
-            'rfa_reference' => $ref,
-            'subject_type'  => AoModel::class,
-            'subject_id'    => $modelId,
-            'action'        => $remark,
-            'remarks'       => "{$remark} ({$ref})",
-        ]);
+$users = User::whereNotNull('email')->get();
 
-        // 3. ACTIVITY LOG
-        ActivityLog::create([
-            'user_id'       => $user->id,
-            'rfa_reference' => $ref,
-            'event'         => $isReopen ? 'reopened_add_itemcode' : 'started_add_itemcode',
-            'description'   => "{$user->name} - {$remark} ({$ref})",
-            'ip_address'    => request()->ip(),
-            'user_agent'    => request()->userAgent(),
-        ]);
+// Fixed: gamitin ang $rfa->rfa_reference imbes na buong $rfa object
+$selectedEmails = AoModel::where('rfa_reference', $rfa ? $rfa->rfa_reference : $request->item_id)
+    ->pluck('to_email')
+    ->toArray();
 
-        // 4. AUDIT LOG
-        AuditLog::create([
-            'user_id'        => $user->id,
-            'rfa_reference'  => $ref,
-            'auditable_type' => AoModel::class,
-            'auditable_id'   => $modelId,
-            'event'          => $isReopen ? 'reopened_add_itemcode' : 'started_add_itemcode',
-            'metadata'       => ['rfa_reference' => $ref],
-            'url'            => request()->fullUrl(),
-            'ip_address'     => request()->ip(),
-            'user_agent'     => request()->userAgent(),
-        ]);
-    }
+$item_detail = $rfa;
 
-    $users = User::whereNotNull('email')->get();
+return view('ao.add_item_code', compact('item_detail', 'selectedEmails', 'users'));
 
-    // Fixed: gamitin ang $rfa->rfa_reference imbes na buong $rfa object
-    $selectedEmails = AoModel::where('rfa_reference', $rfa->rfa_reference ?? $request->item_id)
-        ->pluck('to_email')
-        ->toArray();
-
-    $item_detail = $rfa;
-
-    return view('ao.add_item_code', compact('item_detail', 'selectedEmails', 'users'));
 }
 
 

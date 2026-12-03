@@ -213,7 +213,7 @@
                                         </div> --}}
 
                                         <div class="custom-control custom-checkbox mb-1">
-                                            <input class="custom-control-input" type="checkbox" id="img_layered_no_item_code" name="img_layered_no_item_code[]" value="Layered">
+                                            <input class="custom-control-input" type="checkbox" id="img_layered_no_item_code" name="image_type_no_item_code[]" value="Layered">
                                             <label for="img_layered_no_item_code" class="custom-control-label font-weight-normal">Layered</label>
                                         </div>
                                         <div class="custom-control custom-checkbox mb-1">

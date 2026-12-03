@@ -543,6 +543,7 @@ public function getShareTimeDurationCompanion(Request $request, $id)
 
 public function toggleTimer(Request $request, $item_code)
 {
+   
     $artwork = AoModel::where('item_code', $item_code)->firstOrFail();
 
     $action = $request->input('action'); // 'start', 'pause', 'resume', 'finish'
@@ -738,6 +739,84 @@ public function toggleTimer(Request $request, $item_code)
 // }
 
 
+// public function getActivityLogs(Request $request)
+// {
+//     $itemCode = $request->id;
+//     $artwork = AoModel::where('item_code', $itemCode)->first();
+
+//     if (!$artwork) {
+//         return response()->json([]);
+//     }
+
+//     // 1. Start query for this specific artwork only
+//     $query = $artwork->activityLogs()
+//         ->reorder()
+//         ->leftJoin('users', 'users.id', '=', 'activity_logs.user_id')
+//         ->select(
+//             'activity_logs.id',
+//             'activity_logs.event',
+//             'activity_logs.description',
+//             'activity_logs.properties',
+//             'activity_logs.created_at',
+//             'users.name as actor_name'
+//         );
+
+//     // 2. Filter: ONLY show artist timer actions, reassignments, or added companions
+//  $query
+//     // ->where('log_type', '!=', 'history')
+//     ->where(function ($q) {
+//         $q->whereIn('activity_logs.event', [
+//             'timer_start',
+//             'timer_pause',
+//             'timer_resume',
+//             'timer_finish',
+//             'artist_reassigned',
+//             'companion_added',
+//         ])
+//         ->orWhere('activity_logs.description', 'like', '%work tracking%')
+//         ->orWhere('activity_logs.description', 'like', '%active work session%')
+//         ->orWhere('activity_logs.description', 'like', '%finished%')
+//         ->orWhere('activity_logs.description', 'like', '%reassign%')
+//         ->orWhere('activity_logs.description', 'like', '%companion%');
+//     });
+
+
+//     // Get time_logs for this item to grab action_taken
+//     $timeLogs = TimeLog::where('item_code', $itemCode)->get();
+
+//     // 3. Get newest logs first and format for the timeline UI
+//     $logs = $query->orderBy('activity_logs.created_at', 'desc')
+//         ->get()
+//         ->map(function ($log) use ($timeLogs) {
+//             $props = is_string($log->properties) ? json_decode($log->properties, true) : ($log->properties ?? []);
+
+//             // Check properties first, otherwise match with time_logs by timestamp
+//             $actionTaken = $props['action_taken'] ?? null;
+
+//             if (!$actionTaken && str_starts_with((string) $log->event, 'timer_')) {
+//                 $action = str_replace('timer_', '', $log->event);
+//                 $matched = $timeLogs->first(function ($t) use ($action, $log) {
+//                     return $t->action === $action
+//                         && abs(\Carbon\Carbon::parse($t->recorded_at)->diffInSeconds($log->created_at)) <= 5;
+//                 });
+//                 $actionTaken = $matched->action_taken ?? null;
+//             }
+
+//             return [
+//                 'id'           => $log->id,
+//                 'event'        => $log->event,
+//                 'description'  => $log->description,
+//                 'action_taken' => $actionTaken, // <-- Sends 'Re-touching', 'Revision', etc.
+//                 'actor_name'   => $log->actor_name ?? 'System',
+//                 'properties'   => $log->properties,
+//                 'time'         => \Carbon\Carbon::parse($log->created_at)->format('h:i:s A'),
+//                 'date'         => \Carbon\Carbon::parse($log->created_at)->format('M d, Y'),
+//             ];
+//         });
+
+//     return response()->json($logs);
+// }
+
 public function getActivityLogs(Request $request)
 {
     $itemCode = $request->id;
@@ -747,7 +826,7 @@ public function getActivityLogs(Request $request)
         return response()->json([]);
     }
 
-    // 1. Start query for this specific artwork only
+    // 1. Start query (removed 'activity_logs.properties' from select)
     $query = $artwork->activityLogs()
         ->reorder()
         ->leftJoin('users', 'users.id', '=', 'activity_logs.user_id')
@@ -755,15 +834,13 @@ public function getActivityLogs(Request $request)
             'activity_logs.id',
             'activity_logs.event',
             'activity_logs.description',
-            'activity_logs.properties',
             'activity_logs.created_at',
+            'activity_logs.remarks',
             'users.name as actor_name'
         );
 
     // 2. Filter: ONLY show artist timer actions, reassignments, or added companions
- $query
-    // ->where('log_type', '!=', 'history')
-    ->where(function ($q) {
+    $query->where(function ($q) {
         $q->whereIn('activity_logs.event', [
             'timer_start',
             'timer_pause',
@@ -777,8 +854,8 @@ public function getActivityLogs(Request $request)
         ->orWhere('activity_logs.description', 'like', '%finished%')
         ->orWhere('activity_logs.description', 'like', '%reassign%')
         ->orWhere('activity_logs.description', 'like', '%companion%');
+        
     });
-
 
     // Get time_logs for this item to grab action_taken
     $timeLogs = TimeLog::where('item_code', $itemCode)->get();
@@ -787,15 +864,13 @@ public function getActivityLogs(Request $request)
     $logs = $query->orderBy('activity_logs.created_at', 'desc')
         ->get()
         ->map(function ($log) use ($timeLogs) {
-            $props = is_string($log->properties) ? json_decode($log->properties, true) : ($log->properties ?? []);
+            $actionTaken = null;
 
-            // Check properties first, otherwise match with time_logs by timestamp
-            $actionTaken = $props['action_taken'] ?? null;
-
-            if (!$actionTaken && str_starts_with((string) $log->event, 'timer_')) {
+            // Match with time_logs by timestamp
+            if (str_starts_with((string) $log->event, 'timer_')) {
                 $action = str_replace('timer_', '', $log->event);
                 $matched = $timeLogs->first(function ($t) use ($action, $log) {
-                    return $t->action === $action
+                    return $t->action === $action 
                         && abs(\Carbon\Carbon::parse($t->recorded_at)->diffInSeconds($log->created_at)) <= 5;
                 });
                 $actionTaken = $matched->action_taken ?? null;
@@ -805,9 +880,9 @@ public function getActivityLogs(Request $request)
                 'id'           => $log->id,
                 'event'        => $log->event,
                 'description'  => $log->description,
-                'action_taken' => $actionTaken, // <-- Sends 'Re-touching', 'Revision', etc.
+                'action_taken' => $actionTaken,
                 'actor_name'   => $log->actor_name ?? 'System',
-                'properties'   => $log->properties,
+                'remarks'       =>$log->remarks ??'',
                 'time'         => \Carbon\Carbon::parse($log->created_at)->format('h:i:s A'),
                 'date'         => \Carbon\Carbon::parse($log->created_at)->format('M d, Y'),
             ];
@@ -815,11 +890,37 @@ public function getActivityLogs(Request $request)
 
     return response()->json($logs);
 }
+
 //check if its holiday or weekend 8am to 6pm 
 
 
 
 
-        
-    
+// pause Remark reason
+public function pauseRemark(Request $request, string $ref)
+{
+
+// dd($request);
+    $validated = $request->validate([
+        'remarks' => ['required', 'string', 'max:2000'],
+    ]);
+
+    $artwork = AoModel::where('rfa_reference', $ref)->firstOrFail();
+
+    DB::table('activity_logs')->insert([
+        'user_id'        => auth()->id(),
+        'event'          => 'pause',
+        'description'    => Auth::user()->name . 'Artwork paused',
+        'ip_address'     => $request->ip(),
+        'user_agent'     => $request->userAgent(),
+        'rfa_reference'  => $artwork->rfa_reference,
+        'status'         => 'paused',
+        'artwork_id'     => $artwork->id,
+        'remarks'        => $validated['remarks'],
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+
+    return response()->json(['message' => 'Pause remarks saved.']);
+}
 }

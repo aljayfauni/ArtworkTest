@@ -26,9 +26,10 @@ function initFileSendTable(tableId = '#FileSendTable', ajaxUrl = '') {
                     return '<span class="font-weight-bold">' + (data || '') + '</span>';
                 }
             },
+              { data: 'rfa_reference' },
             { data: 'ao_name' },
-            { data: 'from_email' },
-            { data: 'to_email' },
+            // { data: 'from_email' },
+            // { data: 'to_email' },
             { 
                 data: 'file_link',
                 render: function(data) {
@@ -67,14 +68,19 @@ function initFileSendTable(tableId = '#FileSendTable', ajaxUrl = '') {
                 }
             },
             {
-                data: 'item_id', 
+                data: 'rfa_reference', 
                 orderable: false, 
                 searchable: false, 
-                render: function (data) {
+                render: function (data, type, row) {
+                    console.log(row.status);
                     var editUrl = window.artworkDetailRoute.replace(':item_id', data);
-                    return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
-                               '<i class="fas fa-edit mr-1"></i> Edit' +
+                    if(row.status =="Submitted"){
+                            return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
+                               '<i class="fas fa-edit mr-1"></i> View' +
                            '</button>';
+                    }
+                     return '';
+                   
                 }
             }
         ]

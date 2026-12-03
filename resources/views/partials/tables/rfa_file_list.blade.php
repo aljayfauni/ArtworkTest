@@ -7,16 +7,17 @@
     <div class="card-body table-responsive p-0">
         <table id="{{ $tableId ?? 'FileSendTable' }}" class="table table-striped text-nowrap table-hover">
             <thead>
-                <tr>
-                    <th>Item Code</th>
-                    <th>Sender Name</th>
-                    <th>Sender Email</th>
-                    <th>Recipient Email</th>
-                    <th>Shared File/Link</th>
-                    <th>Date Sent</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
+                    <tr>
+                            <th>Item Code</th>
+                            <th>Rfa Reference</th>
+                            <th>Sender Name</th>
+                            {{-- <th>Sender Email</th>
+                            <th>Recipient Email</th> --}}
+                            <th>Shared File/Link</th>
+                            <th>Date Sent</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
             </thead>
             <tbody>
                 <!-- Data populated via DataTables -->

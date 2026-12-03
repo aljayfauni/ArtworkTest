@@ -99,7 +99,7 @@
                     <!-- ============================================== -->
                     <!-- PANEL 2: RE-ASSIGN ARTIST                      -->
                     <!-- ============================================== -->
-                    <div class="card mb-0 border shadow-none">
+                    {{-- <div class="card mb-0 border shadow-none">
                         <div class="card-header bg-white py-2 px-3" id="headingReassign">
                             <h6 class="mb-0">
                                 <button class="btn btn-link btn-block text-left d-flex justify-content-between align-items-center text-dark font-weight-bold p-0 text-decoration-none collapsed"
@@ -177,7 +177,7 @@
                                 </form>
                             </div>
                         </div>
-                    </div>
+                    </div> --}}
 
                 </div><!-- /.accordion -->
             </div>
@@ -234,44 +234,215 @@ $(document).ready(function() {
     // Usage on button:
     // <button class="open-assign-to-artist-modal" data-item-code="ITEM-01" data-mode="assign">Assign</button>
     // <button class="open-assign-to-artist-modal" data-item-code="ITEM-01" data-mode="reassign" data-current-artist="EMP01" data-companions='["EMP02","EMP03"]'>Re-Assign</button>
-    $(document).on('click', '.open-assign-to-artist-modal', function() {
-        var itemCode      = $(this).data('item-code');
-        var mode          = $(this).data('mode') || 'assign'; // 'assign' or 'reassign'
-        var currentArtist = $(this).data('current-artist') || null;
-        var companions    = $(this).data('companions') || [];
+    // $(document).on('click', '.open-assign-to-artist-modal', function() {
+    //     var itemCode      = $(this).data('item-code');
+    //     var mode          = $(this).data('mode') || 'assign'; // 'assign' or 'reassign'
+    //     var currentArtist = $(this).data('current-artist') || null;
+    //     var companions    = $(this).data('companions') || [];
 
-        // Reset both forms & hide companion boxes first
-        $('.artist-assignment-form')[0].reset();
-        $('#reassignArtistForm')[0].reset();
-        $('.select2-artist, .select2-companion').val(null).trigger('change');
-        $('.toggle-companion-switch').prop('checked', false);
-        $('#companionBoxAssign, #companionBoxReassign').addClass('d-none');
+    //     // Reset both forms & hide companion boxes first
+    //     $('.artist-assignment-form')[0].reset();
+    //     $('#reassignArtistForm')[0].reset();
+    //     $('.select2-artist, .select2-companion').val(null).trigger('change');
+    //     $('.toggle-companion-switch').prop('checked', false);
+    //     $('#companionBoxAssign, #companionBoxReassign').addClass('d-none');
 
-        // Set item code in badge and hidden inputs
-        $('#displayItemCodeBadge').text(itemCode);
-        $('.modal-item-code').val(itemCode);
+    //     // Set item code in badge and hidden inputs
+    //     $('#displayItemCodeBadge').text(itemCode);
+    //     $('.modal-item-code').val(itemCode);
 
-        // Open appropriate Accordion Panel
-        if (mode === 'reassign') {
-            $('#collapseAssign').collapse('hide');
-            $('#collapseReassign').collapse('show');
+    //     // Open appropriate Accordion Panel
+    //     if (mode === 'reassign') {
+    //         $('#collapseAssign').collapse('hide');
+    //         $('#collapseReassign').collapse('show');
 
-            // Pre-fill existing artist & companions if passed via data attributes
-            if (currentArtist) {
-                $('#reassignArtistSelect').val(currentArtist).trigger('change');
+    //         // Pre-fill existing artist & companions if passed via data attributes
+    //         if (currentArtist) {
+    //             $('#reassignArtistSelect').val(currentArtist).trigger('change');
+    //         }
+    //         if (Array.isArray(companions) && companions.length > 0) {
+    //             $('#toggleCompanionReassign').prop('checked', true);
+    //             $('#companionBoxReassign').removeClass('d-none');
+    //             $('#reassignCompanionsSelect').val(companions).trigger('change');
+    //         }
+    //     } else {
+    //         $('#collapseReassign').collapse('hide');
+    //         $('#collapseAssign').collapse('show');
+    //     }
+
+    //     $('#assignArtistModal').modal('show');
+    // });
+
+//     $(document).on('click', '.open-assign-to-artist-modal', function() {
+//     var $btn          = $(this);
+//     var itemCode      = $btn.data('item-code');
+//     var rfa           = $btn.data('rfa') || ''; // <-- Retrieve data-rfa
+//     var mode          = $btn.data('mode') || 'assign'; // 'assign' or 'reassign'
+//     var currentArtist = $btn.data('current-artist') || null;
+//     var companions    = $btn.data('companions') || [];
+
+//     // Dynamic text based on mode
+//     var isReassign  = (mode === 'reassign');
+//     var modalTitle  = isReassign ? 'Reassign Artist?' : 'Assign to Artist?';
+//     var modalText   = isReassign 
+//         ? 'Do you want to open the reassignment form for item ' + itemCode + (rfa ? ' (RFA: ' + rfa + ')' : '') + '?' 
+//         : 'Do you want to open the artist assignment form for item ' + itemCode + (rfa ? ' (RFA: ' + rfa + ')' : '') + '?';
+//     var confirmText = isReassign ? 'Open Reassign Form' : 'Open Assign Form';
+
+//     Swal.fire({
+//         title: modalTitle,
+//         text: modalText,
+//         icon: 'info',
+//         showCancelButton: true,
+//         confirmButtonColor: '#3085d6',
+//         cancelButtonColor: '#d33',
+//         confirmButtonText: confirmText,
+//         cancelButtonText: 'Cancel'
+//     }).then((result) => {
+//         if (result.isConfirmed) {
+            
+//             // 1. Record to activity logs via AJAX (including rfa)
+//             $.ajax({
+//                 url: '/toAssignToArtist', // 
+//                 type: 'POST',
+//                 data: {
+//                     _token: $('meta[name="csrf-token"]').attr('content'), // Include if using Laravel
+//                     item_code: itemCode,
+//                     rfa: rfa, // <-- Passed to backend
+//                     action: isReassign ? 'Opened Reassign Artist Modal' : 'Opened Assign Artist Modal',
+//                     mode: mode
+//                 },
+//                 error: function(xhr) {
+//                     console.error('Failed to record activity log:', xhr.responseText);
+//                 }
+//             });
+
+//             // 2. Reset both forms & hide companion boxes first
+//             $('.artist-assignment-form')[0].reset();
+//             $('#reassignArtistForm')[0].reset();
+//             $('.select2-artist, .select2-companion').val(null).trigger('change');
+//             $('.toggle-companion-switch').prop('checked', false);
+//             $('#companionBoxAssign, #companionBoxReassign').addClass('d-none');
+
+//             // 3. Set item code & RFA in badge and hidden inputs
+//             $('#displayItemCodeBadge').text(itemCode);
+//             $('.modal-item-code').val(itemCode);
+//             $('.modal-rfa').val(rfa); // <-- Optional: populate hidden RFA input inside your modal forms
+
+//             // 4. Open appropriate Accordion Panel
+//             if (isReassign) {
+//                 $('#collapseAssign').collapse('hide');
+//                 $('#collapseReassign').collapse('show');
+
+//                 if (currentArtist) {
+//                     $('#reassignArtistSelect').val(currentArtist).trigger('change');
+//                 }
+//                 if (Array.isArray(companions) && companions.length > 0) {
+//                     $('#toggleCompanionReassign').prop('checked', true);
+//                     $('#companionBoxReassign').removeClass('d-none');
+//                     $('#reassignCompanionsSelect').val(companions).trigger('change');
+//                 }
+//             } else {
+//                 $('#collapseReassign').collapse('hide');
+//                 $('#collapseAssign').collapse('show');
+//             }
+
+//             // 5. Show the modal
+//             $('#assignArtistModal').modal('show');
+//         }
+//     });
+// });
+
+$(document).on('click', '.open-assign-to-artist-modal', function() {
+    var $btn = $(this);
+    var itemCode = $btn.data('item-code');
+    var rfa = $btn.data('rfa') || '';
+    var currentArtist = $btn.data('current-artist') || null;
+    var companions = $btn.data('companions') || [];
+
+    // Automatically determine if already assigned based on currentArtist or explicit mode
+    var isAlreadyAssigned = Boolean(currentArtist) || ($btn.data('mode') === 'reassign');
+    var mode = isAlreadyAssigned ? 'reassign' : 'assign';
+
+    var modalTitle = isAlreadyAssigned ? 'Reassign Artist?' : 'Assign to Artist?';
+    var modalText = isAlreadyAssigned 
+        ? 'An artist is already assigned to item ' + itemCode + '. Do you want to reassign?'
+        : 'Do you want to open the artist assignment form for item ' + itemCode + (rfa ? ' (RFA: ' + rfa + ')' : '') + '?';
+    var confirmText = isAlreadyAssigned ? 'Open Reassign Form' : 'Open Assign Form';
+
+    Swal.fire({
+        title: modalTitle,
+        text: modalText,
+        icon: 'info',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: confirmText,
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // 1. Record to activity logs
+            $.ajax({
+                url: '/toAssignToArtist',
+                type: 'POST',
+                data: {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    item_code: itemCode,
+                    rfa: rfa,
+                    action: isAlreadyAssigned ? 'Opened Reassign Artist Modal' : 'Opened Assign Artist Modal',
+                    mode: mode
+                },
+                error: function(xhr) {
+                    console.error('Failed to record activity log:', xhr.responseText);
+                }
+            });
+
+            // 2. Reset both forms & hide companion boxes
+            $('.artist-assignment-form')[0].reset();
+            // $('#reassignArtistForm')[0].reset();
+            $('.select2-artist, .select2-companion').val(null).trigger('change');
+            $('.toggle-companion-switch').prop('checked', false);
+            $('#companionBoxAssign, #companionBoxReassign').addClass('d-none');
+
+            // 3. Set item code & RFA
+            $('#displayItemCodeBadge').text(itemCode);
+            $('.modal-item-code').val(itemCode);
+            $('.modal-rfa').val(rfa);
+
+            // 4. Toggle visibility of Assign vs Re-Assign panels
+            if (isAlreadyAssigned) {
+                // Hide Assign Card completely, Show Re-Assign Card
+                $('#assignPanelCard').addClass('d-none');
+                $('#reassignPanelCard').removeClass('d-none');
+                
+                // Ensure Re-Assign accordion is expanded
+                $('#collapseAssign').removeClass('show');
+                $('#collapseReassign').addClass('show');
+
+                // Pre-fill existing artist & companions
+                if (currentArtist) {
+                    $('#reassignArtistSelect').val(currentArtist).trigger('change');
+                }
+                if (Array.isArray(companions) && companions.length > 0) {
+                    $('#toggleCompanionReassign').prop('checked', true);
+                    $('#companionBoxReassign').removeClass('d-none');
+                    $('#reassignCompanionsSelect').val(companions).trigger('change');
+                }
+            } else {
+                // Show Assign Card, Hide Re-Assign Card (or remove d-none if you want both visible when unassigned)
+                $('#assignPanelCard').removeClass('d-none');
+                $('#reassignPanelCard').addClass('d-none');
+
+                // Ensure Assign accordion is expanded
+                $('#collapseReassign').removeClass('show');
+                $('#collapseAssign').addClass('show');
             }
-            if (Array.isArray(companions) && companions.length > 0) {
-                $('#toggleCompanionReassign').prop('checked', true);
-                $('#companionBoxReassign').removeClass('d-none');
-                $('#reassignCompanionsSelect').val(companions).trigger('change');
-            }
-        } else {
-            $('#collapseReassign').collapse('hide');
-            $('#collapseAssign').collapse('show');
+
+            // 5. Show the modal
+            $('#assignArtistModal').modal('show');
         }
-
-        $('#assignArtistModal').modal('show');
     });
+});
 
     // 4. Unified AJAX Submit Handler for both Assign & Re-Assign forms
     $(document).on('submit', '.artist-assignment-form', function(e) {

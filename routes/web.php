@@ -77,6 +77,8 @@ Route::middleware(['auth','check.system.access','force.change.password'])->group
 
         Route::get('/getArtistList',[ArtistController::class, 'getAllArtist'])->name('getArtistList.all');
 
+         Route::post('/toAssignToArtist', [GdController::class, 'toAssignToArtist'])->name('toAssignToArtist');
+
         // assign to artist
          Route::post('/assignToArtist', [GdController::class, 'assignToArtist'])->name('assignToArtist.save');
         Route::post('/reassign-artist', [GdController::class, 'reassignArtist'])->name('reassignArtist.save');
@@ -87,7 +89,7 @@ Route::middleware(['auth','check.system.access','force.change.password'])->group
         Route::post('/gd_update-supplied-status', [FileVerificationController::class,'updateStatus'])->name('gd_update-supplied-status'); //update file status if opened
       
         Route::post('/gd-action-taken', [GdController::class,'gdActionTaken'])->name('gd-action-taken');
-
+      
     });
 
     // traffic
@@ -166,8 +168,14 @@ Route::get('/getArtworkFileDetail/{item_id}',[\App\Http\Controllers\ArtworkContr
    Route::get('/getAddFormReferenceNum',[\App\Http\Controllers\AoFormController::class,'getAddFormReferenceNum'])->name('getAddFormReferenceNum');
  
 
- 
- 
+ Route::get('/factSearchCustomer',[\App\Http\Controllers\AoFormController::class,'fact_searchCustomers'])->name('factSearchCustomer.customer-search');
+  Route::get('/getActivityLogsByItem/{ref}', [ActivityLogController::class, 'getActivityLogsByItem'])->name('getActivityLogsByItem');
+  
+  Route::patch('/activity-logs/{log}/remarks', [ActivityLogController::class, 'updateActivityLogsRemarks'])
+    ->name('activity-logs.update-activity-logs-remarks');
+  Route::post('/artwork/{id}/timer', [ArtistController::class, 'toggleTimer'])->name('artwork.timer');
+Route::post('/pauseRemark/{ref}', [ArtistController::class, 'pauseRemark'])
+    ->name('pauseRemark');
    Route::get('/', function () {
         return redirect('/dashboard');
     });

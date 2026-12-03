@@ -77,4 +77,45 @@ class ActivityLogController extends Controller
         // 6. Send the data to the Blade page
         return view('activity_logs', compact('activityLogs', 'search'));
     }
+
+public function getActivityLogsByItem(Request $request, $ref) 
+{
+    $search = $request->input('search');
+
+  $query = ActivityLog::with(['user'])
+    ->leftJoin('ao_file_links', 'activity_logs.rfa_reference', '=', 'ao_file_links.rfa_reference') // Adjust table & column names if needed
+    ->select('activity_logs.*', 'ao_file_links.item_code') // Fetches all log data + item_code
+    ->where('activity_logs.rfa_reference', $ref);
+
+
+    // Uncomment this block later if you decide to activate search:
+    /*
+    if (!empty($search)) {
+        $query->where('description', 'like', "%{$search}%");
+    }
+    */
+
+    $activityLogs = $query->latest()
+        ->paginate(15)
+        ->withQueryString();
+
+    return view('activity_logs_by_item', compact('activityLogs', 'search', 'ref'));
+}
+
+
+//update activity logs remark 
+public function updateActivityLogsRemarks(Request $request, ActivityLog $log)
+{
+
+// dd($request);
+    $validated = $request->validate([
+        'remarks' => ['nullable', 'string', 'max:5000'],
+    ]);
+
+    $log->remarks = $validated['remarks'] ?? null;
+    $log->save();
+
+    return back()->with('success', 'Remarks updated successfully.');
+}
+
 }

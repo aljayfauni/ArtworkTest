@@ -349,7 +349,7 @@
                         <h3 class="card-title text-bold text-dark m-0">
                             <i class="fas fa-file-invoice text-primary mr-2"></i> AO RFA Link Submission Form To GD
                                {{-- hidden rfa-reference --}}
-                             <input type="text" id="ref_reference_input" name="ref_reference_input" class="form-control" value="" readonly>
+                             <input type="text" id="ref_reference_input" name="ref_reference_input" class="form-control" value="" hidden>
                         </h3>
                               
                     </div>
@@ -372,16 +372,27 @@
                         <div class="row">
                    
                             <!-- Client Name Field -->
-                            <div class="form-group col-md-6">
-                                <label class="text-uppercase text-xs text-muted font-weight-bold">Client Name <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend">
-                                        <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                    </div>
-                                    <input type="text" name="client_name[]" class="form-control" placeholder="Enter Client Name" required>
-                                </div>
+                        {{-- <div class="form-group col-md-6">
+                            <label class="text-uppercase text-xs text-muted font-weight-bold">Client Name <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                              
+                                <input type="text" name="client_name[]" class="form-control" placeholder="Enter Client Name" required>
                             </div>
+                        </div> --}}
 
+                  <div class="form-group col-80 col-md-6">
+                            <label class="text-uppercase text-xs text-muted font-weight-bold" for="client_name_customer_code">Client Name</label>
+                            <div class="input-group flex-nowrap">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                </div>
+                                <select name="client_name[]" class="form-control select2-email" id="client_name_customer_code" style="width: 100%;" required>
+                                    <option value="" disabled selected>-- Select Client --</option>
+                                </select>
+                            </div>
+                        </div>
                             <!-- File Link / Item Description Field -->
                             <div class="form-group col-md-6">
                                 <label class="text-uppercase text-xs text-muted font-weight-bold">File Link / Description <span class="text-danger">*</span></label>
@@ -412,17 +423,10 @@
             </div>
 </form>
     </div>
-     
-
-
         <!-- Existing with item code -->
         <form id="aoRfaFormExisting" style="display:none;" action="{{ route('ao_send_link') }}" method="POST">
             @csrf
-
-        
-
             <div id="ajax-alert-container"></div>
-
             <!-- Container for all cards -->
             <div id="form-items-wrapper2">
                 <div class="d-flex align-items-center justify-content-between mb-4">
@@ -445,7 +449,7 @@
                     <i class="fas fa-file-invoice text-primary mr-2"></i> AO RFA Link Submission Form To GD
                 </h3>
                     {{-- hidden rfa-reference --}}
-                             <input type="text" name="rfa_reference[]" class="form-control" value="" readonly>
+                             <input type="text" name="rfa_reference[]" class="form-control" value="" hidden>
             </div>
             <button type="button" class="btn btn-sm btn-outline-danger btn-remove-form d-none">
                 <i class="fas fa-trash-alt mr-1"></i> Remove Form
@@ -680,7 +684,7 @@
 
             <div class="col-lg-12">
                 {{-- supplied file verifications --}}
-                <div class="card card-warning card-outline shadow-sm">
+                <div class="card card-warning card-outline shadow-sm" style="display:none;">
                     <div class="card-header">
                         <h3 class="card-title font-weight-bold text-dark">
                             <i class="fas fa-check-double text-warning mr-2"></i> GD Supervisor Supplied File Verification Pending AO Approval
@@ -709,61 +713,6 @@
                     </div>
                 </div> 
 
-                {{-- specifications --}}
-                    <div class="card card-primary card-outline shadow-sm" style="display:none;">
-                    <div class="card-header">
-                        <h3 class="card-title font-weight-bold text-dark">
-                            <i class="fas fa-check-double text-primary mr-2"></i> GD Supervisor Specifications Pending AO Approval
-                        </h3>
-                    </div>
-                    <div class="card-body table-responsive p-0" style="max-height: 300px;">
-                        <table class="table table-hover" id="aoApprovalSpecifications">
-                            <thead>
-                                <tr>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Item Code</th>
-                                        <th>Instruction Agreement</th>
-                                        <th>Printing Process</th>
-                                        <th>Special Process</th>
-                                        <th>E-file Format</th>
-                                        <th>Color Guide</th>
-                                        <th>Output Digital Proof (PC)</th>
-                                        <th>Output Mockup (PC)</th>
-                                        <th>Output Digital Proof Check</th>
-                                        <th>Output Mockup Check</th>
-                                        <th>Date Requested</th>
-                                        <th>Date Required</th>
-                                        <th>Spec Size Spread</th>
-                                        <th>Spec Size Folded</th>
-                                        <th>Substrate</th>
-                                        <th>Spec Number of Colors</th>
-                                        <th>Color Guide Others</th>
-                                        <th>Reference Item Code</th>
-                                        <th>Requested By</th>
-                                        {{-- <th>Client</th> --}}
-                                        <th>Rfa Reference</th>
-                                        <th>Item Description</th>
-                                        <th>Status</th>
-                                        <th>Date Created</th>
-                                        <th>Date Updated</th>
-                                        <th>Spread H</th>
-                                        <th>Spread W</th>
-                                        <th>Spread L</th>
-                                        <th>Folded H</th>
-                                        <th>Folded W</th>
-                                        <th>Folded L</th>
-                                        {{-- <th>File Link</th> --}}
-                                        {{-- <th>Action</th> --}}
-                                    </tr>
-
-                                </tr>
-                            </thead>
-                            <tbody ><tr><td colspan="12" class="text-center text-muted py-3">No Item pending AO approval.</td></tr></tbody>
-                        </table>
-                    </div>
-                </div> 
-
                      {{-- Include the partial table --}}
                     @include('partials.tables.rfa_file_list', [
                         'tableId' => 'FileSendTable',
@@ -772,14 +721,7 @@
              </div>
 
 
-       
-   
-   
-  
-
 {{-- </div> --}}
-
-
 
     </div>
 </section>
@@ -889,512 +831,6 @@
 
 @endsection
 
-{{-- @section('js')
-
-<script>
-    // Global Helper for Select2 initialization
-    function initSelect2(element) {
-        if ($.fn.select2) {
-            $(element).select2({
-                theme: 'bootstrap4',
-                width: '100%',
-                placeholder: 'Select Email(s)'
-            });
-        }
-    }
-</script>
-<script>
-    $(document).ready(function () {
-        
-        // select2 multiple -
-        $('#employee_email').select2({
-            tags: true, // Enables adding custom typed options
-            tokenSeparators: [',', ' '], // Pressing comma or space adds the typed value as a tag
-            placeholder: "Search list or type custom email...",
-            allowClear: true,
-            createTag: function (params) {
-                var term = $.trim(params.term);
-
-                // Don't create tag if empty
-                if (term === '') {
-                    return null;
-                }
-
-                // Optional: Prevent adding special option names like INTERNAL_NOTE manually
-                if (term.toUpperCase() === 'INTERNAL_NOTE') {
-                    return null;
-                }
-
-                return {
-                    id: term,
-                    text: term,
-                    newTag: true // Marks it as a user-entered custom tag
-                };
-            }
-        });
-        // ---------------------------------------------------------
-        // SWEETALERT SUCCESS TOAST
-        // ---------------------------------------------------------
-        var Toast = Swal.mixin({
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 5000
-        });
-
-        @if (\Session::has('success'))
-            Toast.fire({
-                icon:'success',
-                title:"{{ \Session::get('success') }}"
-            });
-        @endif
-
-        window.addEventListener('load', function() {
-            // This runs only after jQuery, Select2, and all assets are 100% loaded
-            $('#select-tag').select2({
-                placeholder: 'Search for a Item...',
-                allowClear: true
-            });
-        });
-
-        //vertical timeline
-        var UsersTable1 = $('#UsersTable1').DataTable({
-            "responsive": true,
-            "lengthChange": true,
-            "autoWidth": false,
-            "serverSide": true,
-            "processing": true,
-            "ajax": {
-                "url": '{{ route('timeline.showAll') }}',
-                "type": 'GET'
-            },
-            "columns": [
-                { data: 'id' },
-                { data: 'user_id' },
-                { data: 'item_code' },
-                { data: 'start_time' },
-                { data: 'stop_time' },
-                { data: 'status' }
-            ],
-            "drawCallback": function(settings) {
-                var api = this.api();
-                var data = api.rows({ page: 'current' }).data();
-                var $container =$('#timelineContainer');
-                
-                $container.empty(); // Clear loading indicator or previous content
-
-                if (data.length === 0) {
-                    $container.html('<div class="text-center p-4 text-muted"><i class="fas fa-info-circle"></i> No timeline records found.</div>');
-                    return;
-                }
-
-                // Iterate over returned rows and build AdminLTE timeline blocks
-                data.each(function(row) {
-                    // Determine status badge color and icon
-                    var statusClass = 'bg-secondary';
-                    var statusIcon = 'fa-clock';
-                    var statusLower = row.status ? row.status.toLowerCase() : '';
-
-                    if (statusLower === 'completed' || statusLower === 'success' || statusLower === 'active') {
-                        statusClass = 'bg-success';
-                        statusIcon = 'fa-check';
-                    } else if (statusLower === 'pending' || statusLower === 'in progress') {
-                        statusClass = 'bg-warning';
-                        statusIcon = 'fa-spinner fa-spin';
-                    } else if (statusLower === 'failed' || statusLower === 'cancelled') {
-                        statusClass = 'bg-danger';
-                        statusIcon = 'fa-times';
-                    }
-
-                    var timelineItemHtml = `
-                        <div>
-                            <i class="fas ${statusIcon} ${statusClass}"></i>
-                            <div class="timeline-item shadow-sm">
-                                <span class="time">
-                                    <i class="far fa-clock"></i> ${row.start_time || 'N/A'}
-                                </span>
-                                <h3 class="timeline-header">
-                                    <a href="#">User ID: ${row.user_id}</a> updated item <strong>#${row.item_code}</strong>
-                                </h3>
-                                <div class="timeline-body">
-                                    <div class="row">
-                                        <div class="col-sm-6">
-                                            <strong>Start Time:</strong> ${row.start_time || 'N/A'}<br>
-                                            <strong>Stop Time:</strong> ${row.stop_time || 'N/A'}
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <strong>Item Code:</strong> <code>${row.item_code}</code><br>
-                                            <strong>Status:</strong> <span class="badge ${statusClass}">${row.status}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="timeline-footer">
-                                    <span class="badge badge-light border">ID: #${row.id}</span>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-
-                    $container.append(timelineItemHtml);
-                });
-
-                // Append AdminLTE end-of-timeline marker icon
-                $container.append(`
-                    <div>
-                        <i class="far fa-clock bg-gray"></i>
-                    </div>
-                `);
-            }
-        });
-
-        //fetch fileSend Table
-        var FileSendLinkTable = $('#FileSendTable').DataTable({
-            responsive: true,
-            lengthChange: true,
-            autoWidth: false,
-            serverSide: true,
-            processing: true,
-            ajax: {
-                url: "{{ route('FileSendShowAll') }}",
-                type: 'GET'
-            },
-            columns: [
-                { data: 'ao_name' },
-                { data: 'from_email' },
-                { data: 'to_email' },
-                { 
-                    data: 'file_link',
-                    render: function(data) {
-                        if (!data) return '';
-                        
-                        // Renders as a standard clickable blueprint hyperlink
-                        return '<a href="' + data + '" target="_blank" style="text-decoration: underline; color: blue;">' + data + '</a>';
-                    }
-                },
-                { data: 'created_at' },
-                { data: 'status' },
-            ]
-        });
-
-        search = function(){
-            console.log($('#search').val());
-            InvoicesTable.search($('#search').val()).draw();
-            PODsTable.search($('#search').val()).draw();
-        }
-    //end
-
-    // start item search from fact product
-    let formIndex = 0;
-    // Helper function to initialize Select2 instances on a card element
-    function initCardSelect2(card) {
-        // 1. Initialize AJAX Search on .fact_item_code inside this specific card
-        $(card).find('.fact_item_code').select2({
-            theme: 'bootstrap4',
-            placeholder: 'Search Item Code',
-            minimumInputLength: 2,
-            ajax: {
-                url: '{{ route("bom-creations.item-search") }}',
-                dataType: 'json',
-                delay: 250,
-                processResults: function (data) {
-                    return {
-                        results: $.map(data, function (item) {
-                            return {
-                                id: item.id,
-                                text: item.text,
-                                item_code: item.item_code,
-                                item_desc: item.item_desc,
-                                color: item.color,
-                                stock: item.stock,
-                                formed: item.formed,
-                                winding_direction: item.winding_direction,
-                                production_type: item.production_type,
-                                packing_specs: item.packing_specs,
-                                fact_process: item.fact_process,
-                                fact_uom: item.fact_uom,
-                                fact_cylinder_type: item.fact_cylinder_type,
-                                other_specs1: item.other_specs1,
-                                other_specs2: item.other_specs2,
-                                other_specs3: item.other_specs3,
-                                spread_l: item.spread_l,
-                                spread_w: item.spread_w,
-                                spread_h: item.spread_h,
-                                folded_l: item.folded_l,
-                                folded_w: item.folded_w,
-                                folded_h: item.folded_h,
-                                other_dimension: item.other_dimension,
-                                product_class: item.product_class,
-                                sap_code: item.sap_code,
-                            };
-                        })
-                    };
-                },
-                cache: true
-            }
-        });
-
-        // 2. Initialize Email Select2 on this card
-        $(card).find('.select2-email').select2({
-            width: '100%'
-        });
-    }
-
-    // Initialize Select2 on the default initial card
-    initCardSelect2('#form-items-wrapper .form-item-card:first');
-
-    // Scoped Item Selection: Populate inputs ONLY inside the card where user searched
-    $(document).on('select2:select', '.fact_item_code', function (e) {
-        let d = e.params.data;
-        let currentCard = $(this).closest('.form-item-card');
-
-        // Map Select2 response data to input names
-        const fieldMap = {
-            'item_code[]': d.item_code,
-            'file_info[]': d.item_desc,
-            'spread_h[]': d.spread_h,
-            'spread_w[]': d.spread_w,
-            'spread_l[]': d.spread_l,
-            'folded_h[]': d.folded_h,
-            'folded_w[]': d.folded_w,
-            'folded_l[]': d.folded_l,
-            'colors[]': d.color
-        };
-
-        // Update inputs strictly within currentCard
-        $.each(fieldMap, function (inputName, value) {
-            currentCard.find(`input[name="${inputName}"]`).val(value || '').trigger('change');
-        });
-
-        // Optional spec comparison reset if function exists
-        if (typeof compareSpecs === 'function') {
-            compareSpecs(currentCard);
-        }
-    });
-
-    // Event listener triggered when an item is selected from FACT Item Code
-    $(document).on('select2:select', '.fact_item_code', function (e) {
-        let d = e.params.data;
-        
-        // Find the specific card where the dropdown selection happened
-        let currentCard = $(this).closest('.form-item-card');
-
-        // Map Select2 data properties to input element name attributes
-        const fieldMap = {
-            'item_code[]': d.item_code,
-            'file_info[]': d.item_desc,
-            'spread_h[]': d.spread_h,
-            'spread_w[]': d.spread_w,
-            'spread_l[]': d.spread_l,
-            'folded_h[]': d.folded_h,
-            'folded_w[]': d.folded_w,
-            'folded_l[]': d.folded_l,
-            'colors[]': d.color
-        };
-
-        // Auto-fill input fields only inside currentCard
-        $.each(fieldMap, function (inputName, value) {
-            currentCard.find(`input[name="${inputName}"]`).val(value || '').trigger('change');
-        });
-
-        // Loop over remaining properties for any direct ID or name matching elements inside this card
-        Object.keys(d).forEach(function (key) {
-            let el = currentCard.find('#' + key + ', [name="' + key + '[]"]');
-            if (el.length) {
-                if (el.is('input, textarea, select')) {
-                    el.val(d[key]).trigger('change');
-                } else {
-                    el.text(d[key]);
-                }
-            }
-        });
-
-        // Reset checkboxes within this card
-        currentCard.find('.spec-checkbox').prop('checked', false);
-
-        if (typeof compareSpecs === 'function') {
-            compareSpecs(currentCard);
-        }
-    });
-
-       // ==========================================
-        // 3. MO SEARCH MODAL & DATATABLE
-        // ==========================================
-        window.showMOSearch = function() {
-            // if (!validatePrestartSetup('searching for an MO')) return;
-            $('#SearchMOModal').modal('show');
-        }
-
-    });
-</script>
-<script>
-    //Clock
-    $(function() {
-        const $timeEl = $('#live-time');
-        const $dateEl = $('#live-date');
-
-        function updateClock() {
-            const now = new Date();
-            
-            // Format time: hh:mm:ss AM/PM
-            const timeString = now.toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: true
-            });
-
-            // Format date: Day, Month Date, Year
-            const dateString = now.toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric'
-            });
-
-            // Inject into elements using jQuery .text() for security
-            $timeEl.text(timeString);
-            $dateEl.text(dateString);
-        }
-
-        updateClock(); // Execute immediately on page load
-        setInterval(updateClock, 1000); // Tick every second
-    });
-</script>
-<script>
-
-$(document).ready(function() {
-
-    $('#aoRfaForm').on('submit', function(e) {
-        e.preventDefault();
-
-        // 1. Confirm
-        Swal.fire({
-            title: 'Submit and send email?',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: 'Yes, Send'
-        }).then((result) => {
-            if (!result.isConfirmed) return;
-
-            // 2. Loading
-            Swal.fire({ title: 'Sending...', didOpen: () => Swal.showLoading() });
-
-            // 3. Send AJAX
-            $.ajax({
-                url: $(this).attr('action'),
-                type: 'POST',
-                data: $(this).serialize(),
-                success: function(res) {
-                    Swal.fire('Success!', res.success || 'Sent successfully!', 'success');
-                    
-                    // Reset form
-                    $('#aoRfaForm')[0].reset();
-                    $('.select2').val(null).trigger('change');
-
-                    // 4. Update the activity feed with the new HTML list
-                    if (res.html) {
-                        $('#activityFeedList').html(res.html);
-                    }
-                },
-                error: function() {
-                    Swal.fire('Error!', 'Something went wrong. Try again.', 'error');
-                }
-            });
-        });
-    });
-
-    // button click event
-    $('.option-card').on('click', function() {
-        // Reset active state for all cards
-        $('.option-card').removeClass('border-primary shadow').css('border-width', '0');
-        
-        // Highlight selected card
-        $(this).addClass('border-primary shadow').css({'border': '2px solid #007bff'});
-        
-        // Show form if Single is clicked, hide for others
-        if ($(this).attr('id') === 'btn-single') {
-            $('#single-form-container').removeClass('d-none');
-        } else {
-            $('#single-form-container').addClass('d-none');
-            // Handle Multiple or New with LDS logic here if needed
-        }
-    });
-
-   let formIndex = 0;
-
-    function initSelect2(element) {
-        // Enable tags to accept custom email inputs
-        $(element).find('.select2-email').select2({
-            width: '100%',
-            tags: true,
-            tokenSeparators: [',', ' '],
-            placeholder: 'Select or type custom email...',
-            createTag: function (params) {
-                let term = $.trim(params.term);
-
-                // Simple regex email format check before creating custom tag
-                let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailPattern.test(term)) {
-                    return null; // Don't create tag if invalid email format
-                }
-
-                return {
-                    id: term,
-                    text: term,
-                    newTag: true
-                };
-            }
-        });
-
-        $(element).find('.select2-fact').select2({
-            width: '100%'
-        });
-    }
-
-    // Initialize Select2 on original card
-    initSelect2('#form-items-wrapper .form-item-card:first');
-
- 
-
-    // Remove Form Event
-    $(document).on('click', '.btn-remove-form', function () {
-        $(this).closest('.form-item-card').remove();
-    });
-
-
-    // Add Form Event
-
-
-    // Remove Form Event
-    $(document).on('click', '.btn-remove-form', function () {
-        $(this).closest('.form-item-card').remove();
-    });
-
-});
-</script>
-<script>
-$(document).ready(function () {
-    // Automatically dismiss modal when clicking outside of it
-    $(document).on('click', function (e) {
-        if ($('#fbNotificationModal').hasClass('show')) {
-            if (!$(e.target).closest('#fbNotificationModal .modal-content, #fbNotificationModalTrigger').length) {
-                $('#fbNotificationModal').modal('hide');
-            }
-        }
-    });
-
-    // Mark all as read button handler
-    $('#markAllReadBtn').on('click', function () {
-        $('#fbNotificationBadge').addClass('d-none').text('0');
-
-        $('#activityFeedList .notification-item.unread-item')
-            .css('background-color', '#ffffff')
-            .removeClass('unread-item');
-    });
-});
-</script> --}}
-{{-- @endsection --}}
-
 @section('js')
 
 @include('partials.modal.ao.update_supplied_status')
@@ -1407,6 +843,37 @@ $(document).ready(function () {
     $(document).ready(function() {
         // Initialize the table with custom parameters
         initFileSendTable('#FileSendTable', "{{ route('FileSendShowAll') }}");
+
+
+$('#client_name_customer_code').select2({
+    width: '90%', 
+    theme: 'bootstrap4',
+    minimumInputLength: 2,
+    ajax: {
+        url: '{{ route('factSearchCustomer.customer-search') }}',
+        dataType: 'json',
+        delay: 250,
+        processResults: function(data) {
+            return {
+                results: $.map(data, function (item) {
+                    console.log(item);
+                    return {
+                        id: item.custname, // Sent to Laravel controller
+                        text: item.text,   // Displayed in both dropdown AND selected box
+                        custname: item.custname,
+                        address1: item.address1,
+                        address2: item.address2,
+                        address3: item.address3,
+                        city: item.city,
+                        state: item.state,
+                    };
+                })
+            };
+        },
+        cache: true
+    }
+});
+
     });
 </script>
 <script>
@@ -1644,37 +1111,6 @@ $('#btn-add-form').off('click').on('click', function () {
             $(card).find('.select2-fact').select2({ width: '100%' });
         }
 
-        // Add Form Event
-        // $('#btn-add-form').on('click', function () {
-        //     formIndex++;
-
-        //     let firstCard = $('#form-items-wrapper2 .form-item-card:first');
-
-        //     // Temporarily destroy Select2 on template source before cloning
-        //     firstCard.find('.select2-hidden-accessible').select2('destroy');
-
-        //     // Clone template card
-        //     let newCard = firstCard.clone();
-
-        //     // Reset inputs and selections on new clone
-        //     newCard.find('input, textarea').val('');
-        //     newCard.find('select').val(null).trigger('change');
-
-        //     // Adjust email select name array key
-        //     newCard.find('.select2-email').attr('name', `employee_email[${formIndex}][]`);
-
-        //     // Reveal the remove button on new clone
-        //     newCard.find('.btn-remove-form').removeClass('d-none');
-
-        //     // Append to wrapper
-        //     $('#form-items-wrapper2').append(newCard);
-
-        //     // Re-initialize Select2 on both template card and new clone
-        //     initCardSelect2(firstCard);
-        //     initCardSelect2(newCard);
-
-        // });
-
         // Remove Form Card Event
         $(document).on('click', '.btn-remove-form', function () {
             $(this).closest('.form-item-card').remove();
@@ -1687,108 +1123,6 @@ $('#btn-add-form').off('click').on('click', function () {
 
         // 2. DATATABLES
         // Timeline DataTable
-        var UsersTable1 = $('#UsersTable1').DataTable({
-            responsive: true,
-            lengthChange: true,
-            autoWidth: false,
-            serverSide: true,
-            processing: true,
-            ajax: {
-                url: '{{ route('timeline.showAll') }}',
-                type: 'GET'
-            },
-            columns: [
-                { data: 'id' },
-                { data: 'user_id' },
-                { data: 'item_code' },
-                { data: 'start_time' },
-                { data: 'stop_time' },
-                { data: 'status' }
-            ],
-            drawCallback: function (settings) {
-                var api = this.api();
-                var data = api.rows({ page: 'current' }).data();
-                var $container = $('#timelineContainer').empty();
-
-                if (data.length === 0) {
-                    $container.html('<div class="text-center p-4 text-muted"><i class="fas fa-info-circle"></i> No timeline records found.</div>');
-                    return;
-                }
-
-                data.each(function (row) {
-                    var statusClass = 'bg-secondary';
-                    var statusIcon = 'fa-clock';
-                    var statusLower = (row.status || '').toLowerCase();
-
-                    if (['completed', 'success', 'active'].includes(statusLower)) {
-                        statusClass = 'bg-success';
-                        statusIcon = 'fa-check';
-                    } else if (['pending', 'in progress'].includes(statusLower)) {
-                        statusClass = 'bg-warning';
-                        statusIcon = 'fa-spinner fa-spin';
-                    } else if (['failed', 'cancelled'].includes(statusLower)) {
-                        statusClass = 'bg-danger';
-                        statusIcon = 'fa-times';
-                    }
-
-                    var timelineItemHtml = `
-                        <div>
-                            <i class="fas ${statusIcon} ${statusClass}"></i>
-                            <div class="timeline-item shadow-sm">
-                                <span class="time"><i class="far fa-clock"></i> ${row.start_time || 'N/A'}</span>
-                                <h3 class="timeline-header">
-                                    <a href="#">User ID: ${row.user_id}</a> updated item <strong>#${row.item_code}</strong>
-                                </h3>
-                                <div class="timeline-body">
-                                    <div class="row">
-                                        <div class="col-sm-6">
-                                            <strong>Start Time:</strong> ${row.start_time || 'N/A'}<br>
-                                            <strong>Stop Time:</strong> ${row.stop_time || 'N/A'}
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <strong>Item Code:</strong> <code>${row.item_code}</code><br>
-                                            <strong>Status:</strong> <span class="badge ${statusClass}">${row.status}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="timeline-footer">
-                                    <span class="badge badge-light border">ID: #${row.id}</span>
-                                </div>
-                            </div>
-                        </div>`;
-                    $container.append(timelineItemHtml);
-                });
-
-                $container.append('<div><i class="far fa-clock bg-gray"></i></div>');
-            }
-        });
-
-        // File Send DataTable
-        // var FileSendLinkTable = $('#FileSendTable').DataTable({
-        //     responsive: true,
-        //     lengthChange: true,
-        //     autoWidth: false,
-        //     serverSide: true,
-        //     processing: true,
-        //     ajax: {
-        //         url: "{{ route('FileSendShowAll') }}",
-        //         type: 'GET'
-        //     },
-        //     columns: [
-        //         { data: 'ao_name' },
-        //         { data: 'from_email' },
-        //         { data: 'to_email' },
-        //         {
-        //             data: 'file_link',
-        //             render: function (data) {
-        //                 return data ? `<a href="${data}" target="_blank" style="text-decoration: underline; color: blue;">${data}</a>` : '';
-        //             }
-        //         },
-        //         { data: 'created_at' },
-        //         { data: 'status' }
-        //     ]
-        // });
-
         // Search trigger helper
         window.search = function () {
             var val = $('#search').val();
@@ -2232,6 +1566,11 @@ columns: [
 // $('#btn-new-item').on('click', function() {
 //     $('#aoRfaFormNew').css('display', 'block');
 // });
+
+
+//search fact customer
+
+
 
 });
 </script>

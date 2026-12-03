@@ -1,448 +1,792 @@
 @extends('adminlte::page')
 
-@section('title', 'RFA Details ')
-
-
+@section('title', 'RFA Details #' . ($item_detail->id ?? ''))
+@section('plugins.Sweetalert2', true)
 @section('content')
-    <div class="container-fluid">
-        <div class="row justify-content-center">
-            <div class="col-md-10 col-lg-10 mt-4">
+<div class="container-fluid py-4 rfa-page">
+    <div class="row justify-content-center">
+        <div class="col-xl-10 col-lg-11">
 
-                <!-- Header Actions -->
-                <div class="d-flex justify-content-between align-items-center mb-3 ">
-                    <a href="{{ route('rfa_file_list') }}" class="btn btn-outline-secondary rounded-pill px-3 shadow-none">
-                        <i class="fas fa-arrow-left mr-1"></i> Back to View
+            <!-- Top Action Bar -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                @can('is-traffic')
+                    <a href="{{ route('traffic_officer.all') }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Traffic List
                     </a>
+                @else
+                    <a href="{{ route('rfa_file_list') }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to RFA List
+                    </a>
+                @endcan
+
+               
+
+                <button type="button" onclick="window.print()" class="btn btn-sm rfa-ghost-btn px-3 py-2">
+                    <i class="fas fa-print mr-2 text-indigo"></i>Print Page
+                </button>
+<a href="{{ route('getActivityLogsByItem', ['ref' => $item_detail->rfa_reference]) }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
+    <i class="fas fa-rewind mr-2 text-indigo"></i>Activity Logs
+</a>
+            </div>
+
+            <!-- Main Card -->
+            <div class="card border-0 rfa-shell">
+
+                <!-- Hero Header -->
+                <div class="card-header bg-white px-4 py-4 rfa-hero">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 8px;">
+                                <span class="badge rfa-tag">
+                                    <i class="fas fa-hashtag mr-1"></i>Ref: {{ $item_detail->rfa_reference ?? '—' }}
+                                </span>
+                                @if(!empty($item_detail->item_code))
+                                    <span class="badge rfa-tag">
+                                        <i class=" mr-1"></i>Item Code: {{ $item_detail->item_code }}
+                                    </span>
+                                @endif
+                                @if(!empty($item_detail->created_at))
+                                    <span class="rfa-meta-text">
+                                        <i class="far fa-clock mr-1"></i>{{ $item_detail->created_at }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            <h3 class="rfa-client-title mt-10">
+                                {{ $item_detail->client_name ?? 'RFA Details' }}
+                            </h3>
+                            <div class="rfa-meta-text">
+                                      <span class="badge badge-info" style="font-size: 12px; padding: 6px 10px;"> Status: {{ $item_detail->status ?? ''  }}</span>    
+                            </div>
+                        </div>
+
+                        <div class="mt-3 mt-md-0">
+                             @can('is-admin')
+                            @if(!empty($item_detail->file_link))
+                                <a href="{{ $item_detail->file_link }}" target="_blank" rel="noopener noreferrer"
+                                   class="btn btn-sm rfa-action-btn px-4 py-2">
+                                    <i class="fas fa-external-link-alt mr-2"></i>Open File Link
+                                </a>
+                            @else
+                                <span class="badge rfa-tag px-3 py-2">No File Link Attached</span>
+                            @endif
+                            @endcan
+                           @can('is-traffic')
+    @if ($item_detail->status !== 'Verified')
+        @if ($item_detail->status !== 'Verifying')
+            <button type="button" 
+                    class="btn btn-warning btn-sm btn-traffic-verify"
+                    data-id="{{ $item_detail->rfa_reference }}"
+                    data-item-code="{{ $item_detail->item_code }}"
+                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                    data-item-desc="{{ $item_detail->file_info }}"
+                    data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-search mr-1"></i> Start Verify
+            </button>
+        @else
+            <button type="button" 
+                    class="btn btn-success btn-sm btn-traffic-verified"
+                    data-id="{{ $item_detail->rfa_reference }}"
+                    data-item-code="{{ $item_detail->item_code }}"
+                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                    data-item-desc="{{ $item_detail->file_info }}"
+                    data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-check mr-1"></i> Done
+            </button>
+        @endif
+    @endif
+@endcan
+
+
+                          @can('is-supervisor')
+    <div class="btn-group btn-group-sm" role="group" aria-label="Assessment actions">
+        @if ($item_detail->status === 'For Item Code Creation' || $item_detail->status === 'Submitted')
+            <button type="button"
+                    class="btn btn-success btn-done d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill"
+                    data-id="{{ $item_detail->id }}"
+                    data-rfareference="{{ $item_detail->rfa_reference }}"
+                    data-client="{{ $item_detail->client_name ?? '' }}"
+                    title="Mark as Done">
+                <i class="fas fa-check mr-1"></i>
+                <span>Done</span>
+            </button>
+        <button type="button"
+                    class="btn btn-warning btn-assess d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
+                    data-id="{{ $item_detail->id }}"
+                    data-rfareference="{{ $item_detail->rfa_reference }}"
+                    data-client="{{ $item_detail->client_name ?? '' }}"
+                    title="Re-Assessment">
+                <i class="fas fa-redo mr-1"></i>
+                <span>Re-Assess</span>
+            </button>
+        @elseif ($item_detail->status === 'For File Verification')
+            <button type="button"
+                    class="btn btn-primary btn-assess d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
+                    data-id="{{ $item_detail->id }}"
+                    data-rfareference="{{ $item_detail->rfa_reference }}"
+                    data-client="{{ $item_detail->client_name ?? '' }}"
+                    title="Start Assessment">
+                <i class="fas fa-play mr-1"></i>
+                <span>Start Assess</span>
+            </button>
+        @else
+            {{-- <button type="button"
+                    class="btn btn-primary btn-assess d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
+                    data-id="{{ $item_detail->id }}"
+                    data-rfareference="{{ $item_detail->rfa_reference }}"
+                    data-client="{{ $item_detail->client_name ?? '' }}"
+                    title="Start Assessment">
+                <i class="fas fa-play mr-1"></i>
+                <span>Start Assess</span>
+            </button> --}}
+        @endif
+    </div>
+@endcan
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Main Card Layout -->
-                <div class="card card-widget shadow-sm border-0 mb-4" style="border-radius: 16px; overflow: hidden;">
+                <div class="card-body px-4 py-4">
 
-                    <!-- Card Header with Metadata Style -->
-                    <div class="card-header bg-white border-bottom pt-4 pb-3 px-4 d-flex justify-content-between align-items-center">
-                        <div>
-                            {{-- <span class="badge badge-primary px-3 py-1 font-weight-normal mb-2" style="border-radius: 12px; font-size: 0.75rem;">Editing RFA ID #1024</span> --}}
-                            <h3 class="card-title font-weight-bold text-dark d-block" style="font-size: 1.2rem; letter-spacing: -0.3px;">
-                                {{ $item_detail->client_name ?? ''}}
+                    <!-- General & Order Info -->
+                    <div class="card rfa-group mb-4">
+                        <div class="card-header rfa-group-header px-3 py-2">
+                            <h3 class="card-title rfa-group-title">
+                                <span class="rfa-icon-box rfa-icon-indigo mr-2"><i class="fas fa-layer-group"></i></span>
+                                General Info
                             </h3>
                         </div>
-                        <div class="text-right text-muted" style="font-size: 0.8rem;">
-                            <i class="far fa-clock mr-1"></i> Originally Submitted   {{ $item_detail->created_at ?? ''}}
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered rfa-grid mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <th style="width: 20%;">RFA Reference</th>
+                                            <td style="width: 30%;">{{ $item_detail->rfa_reference ?? '—' }}</td>
+                                            <th style="width: 20%;">Client Name</th>
+                                            <td style="width: 30%;"><span class="rfa-strong">{{ $item_detail->client_name ?? '—' }}</span></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Item Code</th>
+                                            <td><span class="rfa-code-pill">{{ $item_detail->item_code ?? '—' }}</span></td>
+                                            <th>AO Name</th>
+                                            <td><span class="rfa-strong">{{ $item_detail->ao_name ?? '—' }}</span></td>
+                                        </tr>
+                                        <tr>
+                                            <th>File Info</th>
+                                            <td>{{ $item_detail->file_info ?? '—' }}</td>
+                                            <th>Application</th>
+                                            <td>{{ $item_detail->application ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>File Source</th>
+                                            <td>{{ $item_detail->file_source ?? '—' }}</td>
+                                            <th>File Source (Other)</th>
+                                            <td>{{ $item_detail->file_source_other ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>File Link</th>
+                                            <td colspan="3" class="text-break">
+                                                @if(!empty($item_detail->file_link))
+                                                    <a href="{{ $item_detail->file_link }}" target="_blank" rel="noopener noreferrer" class="rfa-link">
+                                                        {{ $item_detail->file_link }} <i class="fas fa-arrow-up-right-from-square fa-external-link-alt ml-1 small"></i>
+                                                    </a>
+                                                @else
+                                                    <span class="text-muted">—</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Dynamic Ajax Alert Container -->
-                    <div id="ajax-alert-container" class="px-4 mt-3"></div>
-
-                    <form id="aoRfaEditForm" action="#" method="POST">
-                        @csrf
-                        @method('PUT')
-
-                        <div class="card-body bg-white px-4 py-4">
-
-                            <!-- Section 1: File & General Information -->
-                            <h6 class="text-uppercase text-secondary font-weight-bold mb-3" style="font-size: 0.75rem; letter-spacing: 0.5px;">File & General Information</h6>
-                            
-                            <div class="row mb-3">
-                                <!-- Client Name -->
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 bg-light rounded-lg h-100">
-                                        <label for="client_name" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">
-                                            Client Name <span class="text-danger">*</span>
-                                        </label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-white border-right-0"><i class="fas fa-user text-primary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="client_name" 
-                                                id="client_name" 
-                                                class="form-control border-left-0 bg-white" 
-                                                placeholder="Enter Client Name" 
-                                                value= "{{ $item_detail->client_name ?? ''}}"
-                                                style="font-size: 0.9rem;"
-                                                required>
-                                            <span class="invalid-feedback" id="error-client_name"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Item Description -->
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 bg-light rounded-lg h-100">
-                                        <label for="file_info" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">
-                                            Item Description <span class="text-danger">*</span>
-                                        </label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-white border-right-0"><i class="fas fa-file-alt text-info" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="file_info" 
-                                                id="file_info" 
-                                                class="form-control border-left-0 bg-white" 
-                                                placeholder="Enter File Info" 
-                                                value="  {{ $item_detail->file_info ?? ''}}" 
-                                                style="font-size: 0.9rem;"
-                                                required>
-                                            <span class="invalid-feedback" id="error-file_info"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- File URL / Link -->
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 bg-light rounded-lg h-100">
-                                        <label for="link" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">
-                                            File URL / Link <span class="text-danger">*</span>
-                                        </label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-white border-right-0"><i class="fas fa-external-link-alt text-primary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="url" 
-                                                name="link" 
-                                                id="link" 
-                                                class="form-control border-left-0 bg-white" 
-                                                placeholder="https://google.com" 
-                                                value="  {{ $item_detail->file_link ?? ''}}" 
-                                                style="font-size: 0.9rem;"
-                                                required>
-                                            <span class="invalid-feedback" id="error-link"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Section 2: Print & Design Specifications -->
-                            <h6 class="text-uppercase text-secondary font-weight-bold mb-3" style="font-size: 0.75rem; letter-spacing: 0.5px;">Print & Design Specifications</h6>
-                            
-                            <div class="row mb-3">
-                                <!-- Spread size -->
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="spread_h" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Spread Size H</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-ruler text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="spread_h" 
-                                                id="spread_h" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Spread Size H" 
-                                                value="  {{ $item_detail->spread_h ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-spread_h"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="spread_w" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Spread Size W</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-ruler text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="spread_w" 
-                                                id="spread_w" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Spread Size W" 
-                                                value="  {{ $item_detail->spread_w ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-spread_w"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="spread_l" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Spread Size L</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-ruler text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="spread_l" 
-                                                id="spread_l" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Spread Size" 
-                                                value="  {{ $item_detail->spread_l ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-spread_size"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Folded size -->
-                                {{-- <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="folded_size" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Folded Size</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-map text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="folded_size" 
-                                                id="folded_size" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Folded Size" 
-                                                value="  {{ $item_detail->folded_size ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-folded_size"></span>
-                                        </div>
-                                    </div>
-                                </div> --}}
-
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="folded_h" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Folded Size H</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-map text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="folded_h" 
-                                                id="folded_h" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Folded Size" 
-                                                value="  {{ $item_detail->folded_h ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-folded_h"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                     <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="folded_w" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Folded Size W</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-map text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="folded_w" 
-                                                id="folded_w" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Folded Size" 
-                                                value="  {{ $item_detail->folded_w ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-folded_w"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                     <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="folded_l" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Folded Size L</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-map text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="folded_l" 
-                                                id="folded_l" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Folded Size" 
-                                                value="  {{ $item_detail->folded_l ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-folded_h"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Type of Image -->
-                                <div class="col-md-4 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="image_type" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Image Type</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-image text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="image_type" 
-                                                id="image_type" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Image Type" 
-                                                value="  {{ $item_detail->image_type ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-image_type"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Colors -->
-                                <div class="col-md-6 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="colors" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Colors</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-brush text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="text" 
-                                                name="colors" 
-                                                id="colors" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Colors" 
-                                                value="  {{ $item_detail->colors ?? ''}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-colors"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Number of Colors -->
-                                <div class="col-md-6 mb-3">
-                                    <div class="p-3 border rounded-lg h-100">
-                                        <label for="num_colors" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Number of Colors</label>
-                                        <div class="input-group">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text bg-light border-right-0"><i class="fas fa-asterisk text-secondary" style="font-size: 0.85rem;"></i></span>
-                                            </div>
-                                            <input type="number" 
-                                                name="num_colors" 
-                                                id="num_colors" 
-                                                class="form-control border-left-0 bg-light" 
-                                                placeholder="Enter Number of Colors" 
-                                                value="  {{ $item_detail->num_of_colors ?? '0'}}" 
-                                                style="font-size: 0.9rem;">
-                                            <span class="invalid-feedback" id="error-num_colors"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Section 3: Recipients (GD) -->
-                            {{-- <h6 class="text-uppercase text-secondary font-weight-bold mb-3" style="font-size: 0.75rem; letter-spacing: 0.5px;">Recipients (GD)</h6>
-                            <div class="mb-4 p-3 bg-light rounded-lg">
-                                <label for="employee_email" class="text-uppercase text-muted d-block mb-2" style="font-size: 0.7rem; font-weight: 600;">
-                                    Assigned Emails <span class="text-danger">*</span>
-                                </label>
-                                <div class="input-group flex-nowrap">
-                                    <div class="input-group-prepend">
-                                        <span class="input-group-text bg-white border-right-0"><i class="fas fa-envelope text-success" style="font-size: 0.85rem;"></i></span>
-                                    </div> --}}
-
-                                    @php
-                                // Determine selected values: priority to old input, fallback to DB selected emails
-                                    $rawSelected = old('employee_email', $selectedEmails ?? []);
-                                    if (!is_array($rawSelected)) {
-                                        $rawSelected = [$rawSelected];
-                                    }
-                                    // Normalize selected array to lowercase for safe comparisons
-                                    $selectedList = array_map('strtolower', array_map('trim', $rawSelected));
-
-                                    // Track user emails already listed to render non-user emails seamlessly
-                                    $renderedEmails = [];
-                                 @endphp
-                                {{-- <select id="employee_email" 
-                                name="employee_email[]" 
-                                class="form-control select2 border-left-0 bg-white" 
-                                multiple="multiple"
-                                data-placeholder="Select GD Emails"
-                                style="width: 100%;">
-                                
-                            @foreach($users as $user)
-                                @php 
-                                    $userEmailLower = strtolower(trim($user->email));
-                                    $renderedEmails[] = $userEmailLower;
-                                @endphp
-                                <option value="{{ $user->email }}" 
-                                    {{ in_array($userEmailLower, $selectedList) ? 'selected' : '' }}>
-                                    {{ $user->name }} ({{ $user->email }})
-                                </option>
-                                @endforeach
-
-                            {{-- Render saved emails that are NOT in the User table --}}
-                            {{-- @foreach($selectedList as $customEmail)
-                                @if(!in_array($customEmail, $renderedEmails) && !empty($customEmail))
-                                    <option value="{{ $customEmail }}" selected>
-                                        {{ $customEmail }}
-                                    </option>
-                                @endif
-                            @endforeach
-                            </select> --}}
-                                </div>
-                                <span class="invalid-feedback d-block" id="error-employee_email"></span>
-                            </div>
-
-                            <!-- Section 4: Notes / Description -->
-                            <h6 class="text-uppercase text-secondary font-weight-bold mb-3" style="font-size: 0.75rem; letter-spacing: 0.5px;">Notes / Description</h6>
-                            <div class="p-3 border rounded-lg bg-light">
-                                <label for="description" class="text-uppercase text-muted d-block mb-1" style="font-size: 0.7rem; font-weight: 600;">Instructions / Remarks</label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend">
-                                        <span class="input-group-text bg-white border-right-0"><i class="fas fa-comment-alt text-muted" style="font-size: 0.85rem;"></i></span>
-                                    </div>
-                                    <textarea name="description" 
-                                            id="description" 
-                                            class="form-control border-left-0 bg-white" 
-                                            placeholder="Descriptions or Notes" 
-                                            style="font-size: 0.9rem;"
-                                            rows="3">{{ $item_detail->description ?? '' }}</textarea>
-                                    <span class="invalid-feedback" id="error-description"></span>
-                                </div>
-                            </div>
-
+                    <!-- Print & Design Specs -->
+                    <div class="card rfa-group mb-4">
+                        <div class="card-header rfa-group-header px-3 py-2">
+                            <h3 class="card-title rfa-group-title">
+                                <span class="rfa-icon-box rfa-icon-cyan mr-2"><i class="fas fa-vector-square"></i></span>
+                                Print & Design Specs
+                            </h3>
                         </div>
-
-                        <!-- Card Footer Actions -->
-                        @can('is-admin')
-                        <div class="card-footer bg-white border-top pb-4 pt-3 px-4 d-flex justify-content-between align-items-center">
-                            <a href="{{ route('rfa_file_list') }}" class="btn btn-light rounded-pill px-4 py-2 text-secondary font-weight-bold" style="font-size: 0.88rem;">
-                                Cancel
-                            </a>
-                            
-                            <button type="submit" id="btn_update_rfa" class="btn btn-warning text-dark font-weight-bold rounded-pill px-4 py-2 shadow-none" style="font-size: 0.88rem;">
-                                <span class="btn-text">
-                                    <i class="fas fa-save mr-2" style="font-size: 0.8rem;"></i> Save Changes
-                                </span>
-                                <span class="btn-loading d-none">
-                                    <i class="fas fa-spinner fa-spin mr-2" style="font-size: 0.85rem;"></i> Updating...
-                                </span>
-                            </button>
-                            @endcan
-
-                                  @can('is-traffic')
-                        <div class="card-footer bg-white border-top pb-4 pt-3 px-4 d-flex justify-content-between align-items-center">
-                            <a href="{{ route('traffic_officer.all') }}" class="btn btn-light rounded-pill px-4 py-2 text-secondary font-weight-bold" style="font-size: 0.88rem;">
-                                Cancel
-                            </a>
-                            
-                      
-                            @endcan
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered rfa-grid mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <th style="width: 20%;">Spread Size</th>
+                                            <td style="width: 30%;">{{ $item_detail->spread_size ?? '—' }}</td>
+                                            <th style="width: 20%;">Folded Size</th>
+                                            <td style="width: 30%;">{{ $item_detail->folded_size ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Spread Height (H)</th>
+                                            <td>{{ $item_detail->spread_h ?? '—' }}</td>
+                                            <th>Folded Height (H)</th>
+                                            <td>{{ $item_detail->folded_h ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Spread Width (W)</th>
+                                            <td>{{ $item_detail->spread_w ?? '—' }}</td>
+                                            <th>Folded Width (W)</th>
+                                            <td>{{ $item_detail->folded_w ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Spread Length (L)</th>
+                                            <td>{{ $item_detail->spread_l ?? '—' }}</td>
+                                            <th>Folded Length (L)</th>
+                                            <td>{{ $item_detail->folded_l ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            
+                                            <th>Image Type</th>
+                                            <td>
+                                                {{ str_replace(['[', ']', '"', 'Missing Image(s)'], ['', '', '', 'Missing Image'], is_array($item_detail->image_type ?? null) ? implode(', ', $item_detail->image_type) : ($item_detail->image_type ?? '—')) }}
+                                            </td>
+                                            {{-- <td>{{ $item_detail->image_type ?? '—' }}</td> --}}
+                                            <th>Number of Colors</th>
+                                            <td><span class="badge rfa-badge-cyan px-2 py-1">{{ $item_detail->num_of_colors ?? '0' }}</span></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Colors</th>
+                                            <td>{{ $item_detail->colors ?? '—' }}</td>
+                                            <th>Text Specs</th>
+                                            <td>{{ $item_detail->text_specs ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Other Specs 1</th>
+                                            <td>{{ $item_detail->other_specs1 ?? '—' }}</td>
+                                            <th>Other Specs 2</th>
+                                            <td>{{ $item_detail->other_specs2 ?? '—' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Other Specs 3</th>
+                                            <td >{{ $item_detail->other_specs3 ?? '—' }}</td>
+                                            <th>With LSD</th>
+                                            <td >
+                                                <span class="badge {{ !empty($item_detail->with_lsd) ? 'rfa-badge-yes' : 'rfa-badge-no' }} px-3 py-1">
+                                                    {{ $item_detail->with_lsd ? 'Yes' : 'No' }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                    </form>
+                    </div>
+
+                    <!-- Workflow & Status -->
+                    <div class="card rfa-group mb-4">
+                        <div class="card-header rfa-group-header px-3 py-2">
+                            <h3 class="card-title rfa-group-title">
+                                <span class="rfa-icon-box rfa-icon-emerald mr-2"><i class="fas fa-stream"></i></span>
+                                Workflow & Status
+                            </h3>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered rfa-grid mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <th style="width: 20%;">Status</th>
+                                            <td colspan="3">
+                                                <span class="badge rfa-badge-status px-3 py-1">
+                                                    <i class="fas fa-circle mr-1" style="font-size: 0.5rem; vertical-align: middle;"></i>{{ $item_detail->status ?? '—' }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notes & Remarks -->
+                    <div class="card rfa-group mb-0">
+                        <div class="card-header rfa-group-header px-3 py-2">
+                            <h3 class="card-title rfa-group-title">
+                                <span class="rfa-icon-box rfa-icon-amber mr-2"><i class="fas fa-align-left"></i></span>
+                                Notes & Remarks
+                            </h3>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered rfa-grid mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <th style="width: 20%;">Description</th>
+                                            <td class="rfa-note-cell">{{ $item_detail->description ?? 'No notes provided.' }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
 
                 </div>
             </div>
+
         </div>
     </div>
+</div>
 @stop
 
 @section('css')
-    <style>
-        .select2-container--bootstrap4 .select2-selection--multiple {
-            border-top-left-radius: 0 !important;
-            border-bottom-left-radius: 0 !important;
-            background-color: #ffffff !important;
-            border-color: #ced4da !important;
-            min-height: 38px;
+<style>
+    .rfa-shell {
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .rfa-hero {
+        background: linear-gradient(120deg, #ffffff 0%, #f8fafc 60%, #eef2ff 100%) !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+    }
+
+    .rfa-client-title {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.025em;
+    }
+
+    .rfa-meta-text {
+        font-size: 0.82rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .rfa-tag {
+        background-color: #ffffff;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.78rem;
+        padding: 5px 11px;
+    }
+
+    .rfa-ghost-btn {
+        background-color: #ffffff;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: all 0.15s ease;
+    }
+
+    .rfa-ghost-btn:hover {
+        background-color: #f8fafc;
+        color: #0f172a;
+        border-color: #94a3b8;
+    }
+
+    .rfa-action-btn {
+        background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .rfa-action-btn:hover {
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+    }
+
+    .rfa-group {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: none !important;
+        overflow: hidden;
+    }
+
+    .rfa-group-header {
+        background-color: #f8fafc !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+    }
+
+    .rfa-group-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+    }
+
+    .rfa-icon-box {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+    }
+
+    .rfa-icon-indigo  { background-color: #e0e7ff; color: #4338ca; }
+    .rfa-icon-cyan    { background-color: #cffafe; color: #0e7490; }
+    .rfa-icon-emerald { background-color: #d1fae5; color: #047857; }
+    .rfa-icon-amber   { background-color: #fef3c7; color: #b45309; }
+    .text-indigo      { color: #4338ca; }
+
+    .rfa-grid th {
+        background-color: #f8fafc;
+        color: #475569;
+        font-weight: 600;
+        font-size: 0.86rem;
+        padding: 11px 16px;
+        border-color: #e2e8f0;
+        vertical-align: middle;
+    }
+
+    .rfa-grid td {
+        background-color: #ffffff;
+        color: #0f172a;
+        font-size: 0.93rem;
+        padding: 11px 16px;
+        border-color: #e2e8f0;
+        vertical-align: middle;
+        transition: background-color 0.12s ease;
+    }
+
+    .rfa-grid tbody tr:hover td {
+        background-color: #f8fafc;
+    }
+
+    .rfa-strong {
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .rfa-code-pill {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #3730a3;
+        background-color: #eef2ff;
+        padding: 2px 8px;
+        border-radius: 6px;
+    }
+
+    .rfa-link {
+        color: #2563eb;
+        font-weight: 600;
+    }
+
+    .rfa-link:hover {
+        color: #1d4ed8;
+        text-decoration: underline;
+    }
+
+    .rfa-badge-cyan {
+        background-color: #ecfeff;
+        color: #0e7490;
+        border: 1px solid #a5f3fc;
+        border-radius: 999px;
+        font-weight: 600;
+    }
+
+    .rfa-badge-status {
+        background-color: #eef2ff;
+        color: #3730a3;
+        border: 1px solid #c7d2fe;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.84rem;
+    }
+
+    .rfa-badge-yes {
+        background-color: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+        border-radius: 999px;
+        font-weight: 600;
+    }
+
+    .rfa-badge-no {
+        background-color: #f1f5f9;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        font-weight: 600;
+    }
+
+    .rfa-note-cell {
+        white-space: pre-line;
+        line-height: 1.6;
+    }
+
+    @media print {
+        .btn, .main-header, .main-sidebar {
+            display: none !important;
         }
-        .select2-container {
-            flex: 1 1 auto;
-            width: auto !important;
+        .rfa-shell {
+            box-shadow: none !important;
+            border: 1px solid #e2e8f0 !important;
         }
-    </style>
+    }
+</style>
 @stop
+
 @section('js')
+        @include('partials.modal.supplied_file_verification') 
+        
+         @include('partials.modal.supplied_file_verification_no_item_code')
 <script>
-    $(document).ready(function() {
-        $('#employee_email').select2({
-            tags: true, // Allows user to type and add new email addresses
-            tokenSeparators: [',', ' '],
-            placeholder: "Select GD Emails"
+$(document).on('click', '.btn-traffic-verify', function() {
+    let $btn = $(this);
+
+    console.log($btn);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'Verifying',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'Start Verification?',
+        html: `Are you sure you want to start verifying <strong>${payload.rfa_reference}</strong> for <strong>${payload.client_name}</strong>?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, start verify!',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/traffic_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Verifying.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+$(document).on('click', '.btn-traffic-verified', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'Verified',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'Finish Verification?',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/traffic_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Verifying.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+
+//show supplied file verificaiton modal //for gd super visor
+$('.btn-assess').on('click',  function () {
+    var recordId = $(this).data('rfareference'); // rfa reference number
+
+    Swal.fire({
+        title: 'Start Assessment?',
+        text: 'Do you want to start to assess this item?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, start assessing',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        // 1. CLEAR PREVIOUS DATA
+        $('#verificationModal_no_item_code').find('form').trigger('reset');
+        $('#item_code_label_no_item_code').text('');
+        $('#rfa_reference_label_no_item_code').text('');
+        $('#modal_file_link').attr('href', '#').addClass('d-none');
+
+        // 2. Show modal
+        $('#verificationModal_no_item_code').modal('show');
+
+        // 3. Save to logs AND fetch record data
+        $.ajax({
+            url: "/suppliedVerifiedNoItemCode/" + recordId,
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                console.log(response);
+                if (!response.data) {
+                    $('#verificationModal_no_item_code').modal('hide');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'No Data Found',
+                        text: 'No details were found for this record.',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                // Populate text labels and inputs
+                $('#item_code_label_no_item_code').text(response.data.item_code);
+                $('#rfa_reference_label_no_item_code').text(response.data.rfa_reference);
+                $('#rfa_reference_no_item_code').val(response.data.rfa_reference);
+                $('#verify_file_id_no_item_code').val(recordId);
+                $('#item_code_no_item_code').val(response.data.item_code);
+                $('#client_no_item_code').val(response.data.client_name);
+                $('#spread_h_no_item_code').val(response.data.spread_h);
+                $('#spread_w_no_item_code').val(response.data.spread_w);
+                $('#spread_l_no_item_code').val(response.data.spread_l);
+                $('#folded_h_no_item_code').val(response.data.spread_h);
+                $('#folded_w_no_item_code').val(response.data.spread_w);
+                $('#folded_l_no_item_code').val(response.data.spread_l);
+                $('#default_color_text_no_item_code').val(response.data.colors);
+                $('#application_no_item_code').val(response.data.application);
+
+                $('input[name="file_source_no_item_code"]').prop('checked', false);
+                $(`input[name="file_source_no_item_code"][value="${response.data.file_source}"]`).prop('checked', true);
+
+                $('input[name="color_no_item_code"]').prop('checked', false);
+                $(`input[name="color_no_item_code"][value="${response.data.colors}"]`).prop('checked', true);
+
+                $('#number_of_colors_no_item_code').val(response.data.num_of_colors);
+
+                $('input[name="text_specs_no_item_code"]').prop('checked', false);
+                $(`input[name="text_specs_no_item_code"][value="${response.data.text_specs}"]`).prop('checked', true);
+
+                $('#file_link_no_item_code').val(response.data.file_link);
+                $('#text_specs_no_item_code').val(response.data.text_specs);
+                $('#item_description_no_item_code').val(response.data.file_info);
+
+                let imageTypes = response.data.image_type;
+                if (typeof imageTypes === 'string') {
+                    try { imageTypes = JSON.parse(imageTypes); } catch (e) { imageTypes = []; }
+                }
+
+                $('input[name="image_type_no_item_code[]"]').prop('checked', false);
+                if (Array.isArray(imageTypes)) {
+                    imageTypes.forEach((type) => {
+                        $(`input[name="image_type_no_item_code[]"][value="${type}"]`).prop('checked', true);
+                    });
+                }
+
+                const fileLink = response.data.file_link || response.file_link;
+                if (fileLink) {
+                    $('#modal_file_link').attr('href', fileLink).removeClass('d-none');
+                } else {
+                    $('#modal_file_link').addClass('d-none');
+                }
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Assessment started & details loaded!',
+                    showConfirmButton: false,
+                    timer: 2000,
+                    timerProgressBar: true
+                });
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to fetch full record:", error);
+                $('#verificationModal_no_item_code').modal('hide');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Error',
+                    text: 'Could not load details. Please Assess First!',
+                    confirmButtonText: 'OK'
+                });
+            }
         });
     });
+})
 </script>
 @endsection

@@ -8,7 +8,9 @@ use App\Models\AoFileLink; // Your actual database model
 use App\Models\AoModel;
 use App\Models\ArtWorkFileLinkTemp;
 use App\Models\ArtworkLog;
+use App\Models\ArtworkStatusLog;
 use App\Models\AuditLog;
+use App\Models\FACTCustomer;
 use App\Models\FileVerification;
 use App\Models\GdSupervisorCommerial;
 use App\Models\HistoryLog;
@@ -197,9 +199,9 @@ class AoFormController extends Controller
       public function FileSendLinkShowAll()
     {
         try{
-           $fileSend = AoModel::orderBy('created_at', 'desc')
-            ->whereNotNull('item_code')
-            ->where('item_code','!=','')->get();
+           $fileSend = AoModel::orderBy('created_at', 'desc')->get();
+            // ->whereNotNull('item_code')
+            // ->where('item_code','!=','')->get();
             // dd($fileSend);
             
             return datatables()->of($fileSend)
@@ -213,6 +215,11 @@ class AoFormController extends Controller
             ->addColumn('item_code',function($data){
                
                 return strtoupper($data->item_code);
+            })
+
+            ->addColumn('rfa_ref',function($data){
+               
+                return strtoupper($data->rfa_reference);
             })
             ->addColumn('ao_name',function($data){
                
@@ -291,6 +298,10 @@ class AoFormController extends Controller
                
                 return strtoupper($data->item_code);
             })
+            ->addColumn('rfa_ref',function($data){
+               
+                return strtoupper($data->rfa_reference);
+            })
             ->addColumn('ao_name',function($data){
                
                  return strtoupper($data->ao_name);
@@ -321,8 +332,6 @@ class AoFormController extends Controller
             return response()->json(['error' => $e->getMessage()]);
         }
     }
-
-
 
     public function store(Request $request)
 {
@@ -404,8 +413,8 @@ class AoFormController extends Controller
             // }
               AuditLogger::action(
                 subject: $record,
-                action: 'AO sent a new RFA file link without item code',
-                remarks: "AO {$user->name} submitted file link for verification without an item code."
+                action: 'AO sent a new RFA file link with existing item code',
+                remarks: "AO {$user->name} submitted file link for verification with existing item code."
             );
 
             AuditLogger::history(
@@ -417,17 +426,36 @@ class AoFormController extends Controller
 
             // 3. Activity Log (User Interaction)
             AuditLogger::activity(
-                event: 'submitted_file_link_no_itemcode',
+                event: 'submitted_file_link',
                 description: "AO {$user->name} submitted file link for verification.",
                 rfaReference: $record->rfa_reference
             );
 
             AuditLogger::audit(
-                event: 'rfa_created_without_itemcode',
+                event: 'rfa_created_with_itemcode',
                 auditable: $record,
                
                 metadata: $record->toArray()
             );
+            
+            $artwork = AoModel::where('item_code', $record->item_code)->first();
+
+            //  ArtworkStatusLog::create([
+            //         'status'     => "Submitted",
+            //         'artwork_id' => $artwork->id,
+            //         'created_by' => Auth::id(),
+            //         'updated_by' => Auth::id(),
+            //     ]);
+
+            // ArtworkStatusLog::create([
+            //     'rfa_reference' => $rfaReference,
+            //     'status'        => "Submitted",
+            //     'artwork_id'    => $artwork->id,
+            //     'user_id'    => $user->id,
+            //     'role_id'   => $user->role_id,
+            //     'created_by'    => $user?->id,
+            //     'updated_by'    => $user?->id,
+            // ]);
         }
     });
 
@@ -563,6 +591,15 @@ public function store_without_itemcode(Request $request)
                 metadata: $rfa_file_link->toArray()
             );
 
+            //   ArtworkStatusLog::create([ //ArtworkStatusLogs is located in ArtworkFileLinkTemp Model booted:
+            //     'rfa_reference' => $rfa_file_link->rfa_reference,
+            //     'status'        => "Submitted",
+            //     'artwork_id'    => $rfa_file_link->id,
+            //     'user_id'    => $user->id,
+            //     'role_id'   => $user->role_id,
+            //     'created_by'    => $user?->id,
+            //     'updated_by'    => $user?->id,
+            // ]);
 
             // 1. HISTORY LOG (Data snapshot + Artist's editable diary remarks) // manual logging
                 // HistoryLog::create([
@@ -766,61 +803,117 @@ public function aoAddedItemCode(Request $request)
     $fileVerification = FileVerification::where('rfa_number', $rfaReference)->first();
     $artworkFileLinkTemp = ArtWorkFileLinkTemp::where('rfa_reference', $rfaReference)->first();
 
-    // Check if the record exists first, not its status property
-    if ($aoFileLink) {
-        $aoFileLink->item_code = $itemCode;
-        $aoFileLink->status = 'Verified';
-        $aoFileLink->save();
-    }
+// Proceed ONLY if $aoFileLink exists AND does NOT have an item_code yet
+if ($aoFileLink && blank($aoFileLink->item_code)) {
+
+    $aoFileLink->item_code = $itemCode;
+    $aoFileLink->status = 'Submitted';
+    $aoFileLink->save();
 
     if ($fileVerification) {
         $fileVerification->item_code = $itemCode;
-        $fileVerification->status = 'Verified';
+        $fileVerification->status = 'Submitted';
         $fileVerification->save();
     }
 
     if ($artworkFileLinkTemp) {
         $artworkFileLinkTemp->item_code = $itemCode;
-        $artworkFileLinkTemp->status = 'Verified';
+        $artworkFileLinkTemp->status = 'Submitted';
         $artworkFileLinkTemp->save();
     }
 
-        // 2. Send notifications outside transaction only for the primary AoModel records
+    // ==========================================
+    // MANUAL LOGGING (Item Code Added & Verified)
+    // ==========================================
+    $user    = auth()->user();
+    $modelId = $aoFileLink->id;
+
+    // 1. Markahan na COMPLETED ang open Add Item Code T0 row sa HistoryLog
+    HistoryLog::where('rfa_reference', $rfaReference)
+        ->where('remarks', 'LIKE', '%Add Item Code%')
+        ->whereNull('status')
+        ->update(['status' => 'COMPLETED']);
+
+    // 2. ACTION TAKEN LOG
+    ActionTakenLog::create([
+        'user_id'       => $user->id,
+        'rfa_reference' => $rfaReference,
+        'subject_type'  => AoModel::class,
+        'subject_id'    => $modelId,
+        'action'        => 'AO added Item Code and forwarded to Traffic',
+        'remarks'       => "Added Item Code ({$itemCode}) for {$rfaReference}. Status set to Verified.",
+    ]);
+
+    // 3. ACTIVITY LOG
+    ActivityLog::create([
+        'user_id'       => $user->id,
+        'rfa_reference' => $rfaReference,
+        'event'         => 'ao_added_itemcode',
+        'description'   => "AO {$user->name} added Item Code {$itemCode} to {$rfaReference}.",
+        'ip_address'    => request()->ip(),
+        'user_agent'    => request()->userAgent(),
+    ]);
+
+    // 4. AUDIT LOG
+    AuditLog::create([
+        'user_id'        => $user->id,
+        'rfa_reference'  => $rfaReference,
+        'auditable_type' => AoModel::class,
+        'auditable_id'   => $modelId, // Changed from 0 to $modelId
+        'event'          => 'ao_itemcode_added',
+        'metadata'       => ['rfa_reference' => $rfaReference, 'item_code' => $itemCode],
+        'url'            => request()->fullUrl(),
+        'ip_address'     => request()->ip(),
+        'user_agent'     => request()->userAgent(),
+    ]);
+
+    ArtworkStatusLog::create([
+        'rfa_reference' => $rfaReference,
+        'status'        => "Verified",
+        'artwork_id'    => $modelId,
+        'user_id'       => $user->id,
+        'role_id'       => $user->role_id,
+        'created_by'    => $user?->id,
+        'updated_by'    => $user?->id,
+    ]);
+
+    // Send notifications
     $recipientUser = \App\Models\User::where('role_id', 3)->first();
-    $createdAoRecords [] = $aoFileLink;
-   
+    $createdAoRecords[] = $aoFileLink;
+
     if ($recipientUser) {
         foreach ($createdAoRecords as $record) {
             $recipientUser->notify(new ArtWorkNotification($record, 'ao_to_traffic'));
         }
     }
+}
 
     return redirect()->back()->with('success', 'Item Code Updated & saved successfully!');
 }
 
 
-    public function aoAddItemCode(Request $request) // index
-    {
+//     public function aoAddItemCode(Request $request) // index
+//     {
 
 
-    // Fetch the target submission
-    $rfa = AoModel::where('rfa_reference', $request->item_id)->first();
+//     // Fetch the target submission
+//     $rfa = AoModel::where('rfa_reference', $request->item_id)->first();
  
-    $users= User::whereNotNull('email')->get();
+//     $users= User::whereNotNull('email')->get();
    
-    // Fetch all recipient emails linked to this submission batch
-    $selectedEmails = AoModel::
+//     // Fetch all recipient emails linked to this submission batch
+//     $selectedEmails = AoModel::
 
-        where('rfa_reference', $rfa)
-        ->pluck('to_email')
-        ->toArray();
+//         where('rfa_reference', $rfa)
+//         ->pluck('to_email')
+//         ->toArray();
     
-    // Fetch all available system users to populate options
-   // $users = User::all();
-    $item_detail = $rfa;
-    return view('ao.add_item_code', compact('item_detail', 'selectedEmails', 'users'));
+//     // Fetch all available system users to populate options
+//    // $users = User::all();
+//     $item_detail = $rfa;
+//     return view('ao.add_item_code', compact('item_detail', 'selectedEmails', 'users'));
         
-    }
+//     }
     
 
 
@@ -1092,6 +1185,14 @@ public function getAddFormReferenceNum()
 
     return response()->json(['new_ref' => $newRef]);
 }
+
+
+//search cutomer / client name
+
+    public function fact_searchCustomers(Request $request)
+    {
+        return FACTCustomer::searchCustomers($request->input('q', ''));
+    }
 
 
 

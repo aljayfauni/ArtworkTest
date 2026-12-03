@@ -7,140 +7,80 @@
 @section('plugins.DatatablesPlugins', true)
 
 @section('content_header')
-    {{-- <h1><i class="fas fa-solid fa-chart-line"></i> Dashboard</h1> --}}
-    @can('is-admin')
-    <style>
-        /* .main-sidebar { display: none !important; } */
-        /* .content-wrapper, .main-header { margin-left: 0 !important; } */
-    </style>
-@endcan
+    <div class="d-flex flex-wrap align-items-center justify-content-between">
+       
+        <div class="text-muted small mt-1 mt-sm-0">
+            <i class="far fa-calendar-alt mr-1"></i><span id="live-date"></span>
+            <span class="mx-2">|</span>
+            <i class="far fa-clock mr-1"></i><span id="live-time" class="font-weight-bold text-dark"></span>
+        </div>
+    </div>
 @stop
 
 @section('content')
-<div class="row">
-    
-    <div class="col-12">
- 
-        <section class="content-header">
-            <div class="container-fluid">
-                <div class="row align-items-center justify-content-between">
+    <div class="container-fluid pb-3">
+        {{-- Card 1: All AO File Link Requests --}}
+        <div class="card card-outline card-dark shadow-sm mb-4">
+            <div class="card-header">
+                <h3 class="card-title font-weight-bold">
+                    <i class="fas fa-paper-plane mr-2 text-primary"></i>All AO File Link Requests
+                </h3>
+                <div class="card-tools">
+                    <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                        <i class="fas fa-minus"></i>
+                    </button>
                 </div>
-        </section>
-
-    </div>
-</div>
-<div class="row mr-4">
-        <div class="col-12">
-            
-
-            <div class="card card-dark shadow-sm">
-            <div class="card-header">
-                <h3 class="card-title font-weight-bold">
-                    <i class="fas fa-list-ul mr-2"></i> All AO File Link Requests 
-                </h3>
             </div>
-            <!-- /.card-header -->
-            <div class="card-body table-responsive p-0" style="">
-                <table id="FileSendTable" class="table table-striped text-nowrap table-hover">
-                    <thead>
+            <div class="card-body table-responsive p-0">
+                <table id="FileSendTable" class="table table-striped table-hover text-nowrap mb-0">
+                    <thead class="thead-light">
                         <tr>
                             <th>Item Code</th>
+                            <th>RFA Reference</th>
                             <th>Sender Name</th>
-                            <th>Sender Email</th>
-                            <th>Recipient Email</th>
-                            <th>Shared File/Link</th>
+                            <th>Shared File / Link</th>
                             <th>Date Sent</th>
                             <th>Status</th>
-                            <th>Actions</th>
+                            <th class="text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <!-- Data populated dynamically or via DataTables -->
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
         </div>
 
-           <div class="card card-dark shadow-sm">
+        {{-- Card 2: Ready For Item Code Creating Artwork --}}
+        <div class="card card-outline card-warning shadow-sm mb-4">
             <div class="card-header">
                 <h3 class="card-title font-weight-bold">
-                    <i class="fas fa-list-ul mr-2"></i> Ready For Item Code Creationg Artwork
+                    <i class="fas fa-barcode mr-2 text-warning"></i>Ready For Item Code Creating Artwork
                 </h3>
+                <div class="card-tools">
+                    <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                </div>
             </div>
-            <!-- /.card-header -->
-            <div class="card-body table-responsive p-0" style="">
-                <table id="ReadyForItemCodeTable" class="table table-striped text-nowrap table-hover">
-                    <thead>
+            <div class="card-body table-responsive p-0">
+                <table id="ReadyForItemCodeTable" class="table table-striped table-hover text-nowrap mb-0">
+                    <thead class="thead-light">
                         <tr>
                             <th>Item Code</th>
+                            <th>RFA Reference</th>
                             <th>Sender Name</th>
-                            <th>Sender Email</th>
-                            {{-- <th>Recipient Email</th> --}}
-                            <th>Shared File/Link</th>
+                            <th>Shared File / Link</th>
                             <th>Date Sent</th>
                             <th>Status</th>
-                            <th>Actions</th>
+                            <th class="text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <!-- Data populated dynamically or via DataTables -->
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
         </div>
-
-        <!-- A. CONTROL PANEL (Start a new task) -->
-
-        @can('is-readonly')
-        <div class="row mr-4">
-            <div class="col-12 mt-4">
-                <div class="card card-dark shadow-sm">
-                    <div class="card-header">
-                        <h3 class="card-title font-weight-bold">
-                            <i class="fas fa-users mr-2"></i> List of Users
-                        </h3>
-                    </div>
-                    <!-- /.card-header -->
-                    <div class="card-body table-responsive p-0" style="max-height: 400px;">
-                        <table id="UsersTable" class="table table-striped text-nowrap table-hover">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>User_id</th>
-                                    <th>Item Code</th>
-                                    <th>Start_time</th>
-                                    <th>Stop_time</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <!-- Data populated dynamically or via DataTables -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>          
-            </div>
-        </div>
-        @endcan
-
-                {{-- end --}}
-
-
-
-                {{-- specifications form  {{ route('specifications.store') }} --}}
-
-                {{-- end specification --}}
-
-                {{-- checklist form test --}}
-
-
-                <!-- A. CONTROL PANEL (Start a new task) -->
 
         @include('partials.modal.item_search')
-
-        </div>
-</div> 
-
+    </div>
 @endsection
 
 @section('js')
@@ -148,817 +88,485 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    $(document).ready(function () {
-        
-        // select2 multiple -
-    $('#employee_email').select2({
-        tags: true, // Enables adding custom typed options
-        tokenSeparators: [',', ' '], // Pressing comma or space adds the typed value as a tag
-        placeholder: "Search list or type custom email...",
-        allowClear: true,
-        createTag: function (params) {
-            var term = $.trim(params.term);
+$(document).ready(function () {
+    const csrfToken = '{{ csrf_token() }}';
 
-            // Don't create tag if empty
-            if (term === '') {
-                return null;
-            }
-
-            // Optional: Prevent adding special option names like INTERNAL_NOTE manually
-            if (term.toUpperCase() === 'INTERNAL_NOTE') {
-                return null;
-            }
-
-            return {
-                id: term,
-                text: term,
-                newTag: true // Marks it as a user-entered custom tag
-            };
-        }
+    // ---------------------------------------------------------
+    // TOAST & SESSION ALERTS
+    // ---------------------------------------------------------
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 4000,
+        timerProgressBar: true
     });
-        // ---------------------------------------------------------
-        // SWEETALERT SUCCESS TOAST
-        // ---------------------------------------------------------
-        var Toast = Swal.mixin({
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 5000
+
+    @if (\Session::has('success'))
+        Toast.fire({
+            icon: 'success',
+            title: @json(\Session::get('success'))
         });
+    @endif
 
-        @if (\Session::has('success'))
-            Toast.fire({
-                icon:'success',
-                title:"{{ \Session::get('success') }}"
-            });
-        @endif
-
-        window.addEventListener('load', function() {
-            // This runs only after jQuery, Select2, and all assets are 100% loaded
-            $('#select-tag').select2({
-                placeholder: 'Search for a Item...',
-                allowClear: true
-            });
+    @if (\Session::has('error'))
+        Toast.fire({
+            icon: 'error',
+            title: @json(\Session::get('error'))
         });
-       
-        //list item timeline
-    //     var UsersTable = $('#UsersTable').DataTable({
-    //     //dom: 'lrt',
-    //     "responsive":true,
-    //     "lengthChange": true,
-    //     //"lengthMenu":[[10,25,50,-2],[10,25,50,'All']],
-    //     "autoWidth": false,
-    //     ajax: '{{ route('timeline.showAll') }}',
-    //     serverSide: true,
-    //     processing: true,
-    //     //"bFilter": false,
-        
-    //     "columns": [
-    //     { data: 'id',
-    //         visible: true,
-    //         searchable: false
-    //     } ,
-    //     // { data: 'id'},
-    //     { data: 'user_id' },
-    //     { data: 'item_code' },
-    //     { data: 'start_time' },
-    //     { data: 'stop_time' },
-    //     { data: 'status' },
-    //     //{ data: 'source'},
-    //     //{ data: 'market_code' },
-    //     //{ data: 'scan_datetime' },
-    //     //{ data: 'action'}
-    //     ],
-    //     "initComplete": function() {
-    //         UsersTable.buttons().container().appendTo('#UsersTable_wrapper .col-md-6:eq(0)');
-    //         $("#UsersTable").show();
-    //     },
-    //     "buttons": {
-    //         buttons: [
-    //     //        // { extend:"copy", className: 'btn btn-success'},
-    //     //        // { extend:"csv", className:'btn btn-success' },
-    //             // {
-    //             //     className: 'btn btn-warning',
-    //             //     text: '<i class="fas fa-plus"></i>',
-    //             //     titleAttr: 'Create',
-    //             //     action: function(e, dt, node, config){
-    //             //         window.location = '{{route('users.create')}}';
-    //             //     }
-    //             // },
-    //     //         { extend: "excel", className: 'btn btn-warning', text: '<i class="fas fa-file-excel"></i>',titleAttr: 'Export to Excel',
-    //     //             action: function(e, dt, node, config){
-    //     //                 window.location = '';
-    //     //             }
-    //     //             // exportOptions: {
-    //     //             //     columns: [1,2,3,4,5,6]
-    //     //             // }
-    //     //         },
-    //     //         { extend: "pdf", className: 'btn btn-warning', text: '<i class="fas fa-file-pdf"></i>',titleAttr: 'Export to PDF',
-    //     //             orientation: 'landscape',
-    //     //             download: 'open',
-    //     //             exportOptions: {
-    //     //                 columns: [1,2,3,4,7]
-    //     //             },
-    //     //             customize: function (doc) {
-    //     //                 doc.content[1].table.widths = 
-    //     //                     Array(doc.content[1].table.body[0].length + 1).join('*').split('');
-    //     //             }
-    //     //         },
-    //     //         { extend: "print", className: 'btn btn-warning', text: '<i class="fas fa-print"></i>', titleAttr: 'Print',
-    //     //             exportOptions: {
-    //     //                 columns: [1,2,3,4,5,6]
-    //     //             }
-    //     //         },
-    //     //         { extend: "colvis", className: 'btn btn-warning dropdown-toggle dropdown-icon', text:'', titleAttr: 'Column Visibility',columns: ':gt(0)'}
-            
-    //             {
-    //                 className: 'btn btn-success',
-    //                 text: '<i class="fas fa-plus"></i> Add User',
-    //                 titleAttr: 'New',
-    //                 action: function(e, dt, node, config){
-    //                     location.href='{{ route('users.create') }}';
-    //                 }
-    //             },
-    //         ]
+    @endif
 
-            
-    //     }
-        
-    // });
+    // ---------------------------------------------------------
+    // SELECT2 INITIALIZATION
+    // ---------------------------------------------------------
+    if ($('#employee_email').length) {
+        $('#employee_email').select2({
+            tags: true,
+            tokenSeparators: [',', ' '],
+            placeholder: "Search list or type custom email...",
+            allowClear: true,
+            createTag: function (params) {
+                const term = $.trim(params.term);
+                if (!term || term.toUpperCase() === 'INTERNAL_NOTE') {
+                    return null;
+                }
+                return {
+                    id: term,
+                    text: term,
+                    newTag: true
+                };
+            }
+        });
+    }
 
+    if ($('#select-tag').length) {
+        $('#select-tag').select2({
+            placeholder: 'Search for an item...',
+            allowClear: true
+        });
+    }
 
-    //vertical timeline
-    var UsersTable1 = $('#UsersTable1').DataTable({
-        "responsive": true,
-        "lengthChange": true,
-        "autoWidth": false,
-        "serverSide": true,
-        "processing": true,
-        "ajax": {
-            "url": '{{ route('timeline.showAll') }}',
-            "type": 'GET',
+    // ---------------------------------------------------------
+    // REUSABLE HELPERS
+    // ---------------------------------------------------------
+    function renderFileLink(data) {
+        if (!data) {
+            return '<span class="text-muted font-italic">No Link</span>';
+        }
+        return '<a href="' + data + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-primary">' +
+               '<i class="fas fa-external-link-alt mr-1"></i>View Link</a>';
+    }
+
+    function renderStatusBadge(data) {
+        if (!data) {
+            return '<span class="badge badge-light border">N/A</span>';
+        }
+
+        const statusLower = data.toString().toLowerCase();
+        let badgeClass = 'badge-secondary';
+        let iconClass = 'fa-info-circle';
+
+        if (statusLower.includes('in progress') || statusLower.includes('active')) {
+            badgeClass = 'badge-success';
+            iconClass = 'fa-play';
+        } else if (statusLower.includes('pending') || statusLower.includes('waiting') || statusLower.includes('for item code creation')) {
+            badgeClass = 'badge-warning';
+            iconClass = 'fa-clock';
+        } else if (statusLower.includes('completed') || statusLower.includes('done') || statusLower.includes('submitted')) {
+            badgeClass = 'badge-info';
+            iconClass = 'fa-check-circle';
+        } else if (statusLower.includes('rejected') || statusLower.includes('error') || statusLower.includes('cancelled')) {
+            badgeClass = 'badge-danger';
+            iconClass = 'fa-times-circle';
+        }
+
+        return '<span class="badge ' + badgeClass + ' px-2 py-1">' +
+               '<i class="fas ' + iconClass + ' mr-1"></i>' + data + '</span>';
+    }
+
+    const commonTableConfig = {
+        responsive: true,
+        lengthChange: true,
+        autoWidth: false,
+        serverSide: true,
+        processing: true,
+        order: [[4, 'desc']],
+        dom: '<"row px-3 pt-3 pb-2 align-items-center"<"col-sm-6"l><"col-sm-6"f>>' +
+             '<"row"<"col-sm-12"tr>>' +
+             '<"row px-3 pt-2 pb-3 align-items-center"<"col-sm-5"i><"col-sm-7"p>>',
+        language: {
+            search: "_INPUT_",
+            searchPlaceholder: "Search records...",
+            lengthMenu: "Show _MENU_ entries",
+            processing: '<div class="spinner-border spinner-border-sm text-primary mr-2" role="status"></div>Loading...'
+        }
+    };
+
+    // ---------------------------------------------------------
+    // DATATABLE 1: ALL AO FILE LINK REQUESTS
+    // ---------------------------------------------------------
+    const fileSendTable = $('#FileSendTable').DataTable($.extend({}, commonTableConfig, {
+        ajax: {
+            url: "{{ route('FileSendShowAll') }}",
+            type: 'GET'
         },
-        "columns": [
-            { data: 'id' },
-            { data: 'user_id' },
-            { data: 'item_code' },
-            { data: 'start_time' },
-            { data: 'stop_time' },
-            { data: 'status' }
-        ],
-        
-        "drawCallback": function(settings) {
-            var api = this.api();
-            var data = api.rows({ page: 'current' }).data();
-            var $container =$('#timelineContainer');
-            
-            $container.empty(); // Clear loading indicator or previous content
+        columns: [
+            {
+                data: 'item_code',
+                render: function (data) {
+                    return data
+                        ? '<span class="font-weight-bold text-dark">' + data + '</span>'
+                        : '<span class="text-muted">-</span>';
+                }
+            },
+            { data: 'rfa_reference' },
+            { data: 'ao_name' },
+            { data: 'file_link', render: renderFileLink },
+            { data: 'created_at' },
+            { data: 'status', render: renderStatusBadge },
+            {
+                data: 'rfa_reference',
+                orderable: false,
+                searchable: false,
+                className: 'text-right',
+                render: function (data, type, row) {
+                    if (row.status === 'Submitted') {
+                        const editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', data);
+                        return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
+                               '<i class="fas fa-eye mr-1"></i>View</button>';
+                    }
+                    return '<span class="text-muted small">-</span>';
+                }
+            }
+        ]
+    }));
 
-            if (data.length === 0) {
-                $container.html('<div class="text-center p-4 text-muted"><i class="fas fa-info-circle"></i> No timeline records found.</div>');
+    // ---------------------------------------------------------
+    // DATATABLE 2: READY FOR ITEM CODE CREATION
+    // ---------------------------------------------------------
+    const readyForItemCodeTable = $('#ReadyForItemCodeTable').DataTable($.extend({}, commonTableConfig, {
+        ajax: {
+            url: "{{ route('showAllReadyForItemCode') }}",
+            type: 'GET'
+        },
+        columns: [
+            {
+                data: 'item_code',
+                render: function (data) {
+                    return data
+                        ? '<span class="font-weight-bold text-dark">' + data + '</span>'
+                        : '<span class="text-muted font-italic">Pending</span>';
+                }
+            },
+            { data: 'rfa_ref' },
+            { data: 'ao_name' },
+            { data: 'file_link', render: renderFileLink },
+            { data: 'created_at' },
+            { data: 'status', render: renderStatusBadge },
+            {
+                data: 'rfa_reference',
+                orderable: false,
+                searchable: false,
+                className: 'text-right',
+                render: function (data, type, row) {
+                    const ref = row.rfa_reference || row.rfa_ref || '';
+                    const addUrl = "{{ route('toAddItemCode', ':item_id') }}".replace(':item_id', ref);
+
+                    if(row.item_code==null){
+                            return '';
+                    }
+                    else{
+                        return '<button type="button" class="btn btn-xs btn-primary btn-add-itemcode" ' +
+                            'data-url="' + addUrl + '" data-rfa="' + ref + '">' +
+                            '<i class="fas fa-plus mr-1"></i>Add Item Code</button>';
+                    }
+
+                    
+                }
+            }
+        ]
+    }));
+
+    // ---------------------------------------------------------
+    // OPTIONAL TABLES (INITIALIZED ONLY IF PRESENT IN DOM)
+    // ---------------------------------------------------------
+    let usersTimelineTable = null;
+    if ($('#UsersTable1').length) {
+        usersTimelineTable = $('#UsersTable1').DataTable({
+            responsive: true,
+            lengthChange: true,
+            autoWidth: false,
+            serverSide: true,
+            processing: true,
+            ajax: {
+                url: "{{ route('timeline.showAll') }}",
+                type: 'GET'
+            },
+            columns: [
+                { data: 'id' },
+                { data: 'user_id' },
+                { data: 'item_code' },
+                { data: 'start_time' },
+                { data: 'stop_time' },
+                { data: 'status' }
+            ],
+            drawCallback: function () {
+                const $container = $('#timelineContainer');
+                if (!$container.length) return;
+
+                const data = this.api().rows({ page: 'current' }).data();
+                $container.empty();
+
+                if (!data.length) {
+                    $container.html('<div class="text-center p-4 text-muted"><i class="fas fa-info-circle mr-1"></i>No timeline records found.</div>');
+                    return;
+                }
+
+                data.each(function (row) {
+                    let statusClass = 'bg-secondary';
+                    let statusIcon = 'fa-clock';
+                    const statusLower = row.status ? row.status.toLowerCase() : '';
+
+                    if (['completed', 'success', 'active'].includes(statusLower)) {
+                        statusClass = 'bg-success';
+                        statusIcon = 'fa-check';
+                    } else if (['for item code creation', 'in progress', 'pending'].includes(statusLower)) {
+                        statusClass = 'bg-warning';
+                        statusIcon = 'fa-spinner fa-spin';
+                    } else if (['failed', 'cancelled'].includes(statusLower)) {
+                        statusClass = 'bg-danger';
+                        statusIcon = 'fa-times';
+                    }
+
+                    $container.append(`
+                        <div>
+                            <i class="fas ${statusIcon} ${statusClass}"></i>
+                            <div class="timeline-item shadow-sm">
+                                <span class="time"><i class="far fa-clock"></i> ${row.start_time || 'N/A'}</span>
+                                <h3 class="timeline-header">
+                                    <a href="#">User ID: ${row.user_id}</a> updated item <strong>#${row.item_code}</strong>
+                                </h3>
+                                <div class="timeline-body">
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <strong>Start Time:</strong> ${row.start_time || 'N/A'}<br>
+                                            <strong>Stop Time:</strong> ${row.stop_time || 'N/A'}
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <strong>Item Code:</strong> <code>${row.item_code}</code><br>
+                                            <strong>Status:</strong> <span class="badge ${statusClass}">${row.status}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="timeline-footer">
+                                    <span class="badge badge-light border">ID: #${row.id}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                });
+
+                $container.append('<div><i class="far fa-clock bg-gray"></i></div>');
+            }
+        });
+    }
+
+    let aoApprovalTable = null;
+    if ($('#aoApprovalTableBody').length) {
+        aoApprovalTable = $('#aoApprovalTableBody').DataTable($.extend({}, commonTableConfig, {
+            ajax: {
+                url: "{{ route('FileSendShowAll') }}",
+                type: 'GET'
+            },
+            columns: [
+                {
+                    data: 'item_code',
+                    render: function (data) {
+                        return '<span class="font-weight-bold">' + (data || '-') + '</span>';
+                    }
+                },
+                { data: 'ao_name' },
+                { data: 'from_email' },
+                { data: 'to_email' },
+                { data: 'file_link', render: renderFileLink },
+                { data: 'created_at' },
+                { data: 'status', render: renderStatusBadge },
+                {
+                    data: 'item_id',
+                    orderable: false,
+                    searchable: false,
+                    className: 'text-right',
+                    render: function (data) {
+                        const editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', data);
+                        return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
+                               '<i class="fas fa-edit mr-1"></i>Edit</button>';
+                    }
+                }
+            ]
+        }));
+    }
+
+    // ---------------------------------------------------------
+    // ACTION HANDLERS
+    // ---------------------------------------------------------
+    $(document).on('click', '.edit-btn', function () {
+        const targetUrl = $(this).data('url');
+
+        Swal.fire({
+            title: 'Open Artwork Record?',
+            text: 'Do you want to view this artwork file record?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Yes, proceed',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Loading...',
+                    text: 'Redirecting you now.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    didOpen: () => Swal.showLoading()
+                });
+                window.location.href = targetUrl;
+            }
+        });
+    });
+
+    $(document).on('click', '.btn-add-itemcode', function () {
+        const targetUrl = $(this).data('url');
+        const rfaRef = $(this).data('rfa');
+
+        Swal.fire({
+            title: 'Add Item Code?',
+            text: 'Proceed to add an item code for RFA ' + rfaRef + '?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Yes, proceed',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Loading...',
+                    text: 'Logging action and redirecting...',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: targetUrl,
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        _token: csrfToken,
+                        rfa_reference: rfaRef
+                    },
+                    complete: function () {
+                        window.location.href = targetUrl;
+                    }
+                });
+            }
+        });
+    });
+
+    function handleTimerAction(buttonSelector, url, confirmTitle) {
+        $(document).on('click', buttonSelector, function () {
+            const selectedId = $('#select-tag').val();
+            if (!selectedId) {
+                Toast.fire({ icon: 'error', title: 'Please select an item first!' });
                 return;
             }
 
-            // Iterate over returned rows and build AdminLTE timeline blocks
-            data.each(function(row) {
-                // Determine status badge color and icon
-                var statusClass = 'bg-secondary';
-                var statusIcon = 'fa-clock';
-                var statusLower = row.status ? row.status.toLowerCase() : '';
-
-                if (statusLower === 'completed' || statusLower === 'success' || statusLower === 'active') {
-                    statusClass = 'bg-success';
-                    statusIcon = 'fa-check';
-                } else if (statusLower === 'For Item Code Creation' || statusLower === 'in progress' || statusLower === 'For Item Code Creation') {
-                    statusClass = 'bg-warning';
-                    statusIcon = 'fa-spinner fa-spin';
-                } else if (statusLower === 'failed' || statusLower === 'cancelled') {
-                    statusClass = 'bg-danger';
-                    statusIcon = 'fa-times';
-                }
-
-                var timelineItemHtml = `
-                    <div>
-                        <i class="fas ${statusIcon} ${statusClass}"></i>
-                        <div class="timeline-item shadow-sm">
-                            <span class="time">
-                                <i class="far fa-clock"></i> ${row.start_time || 'N/A'}
-                            </span>
-                            <h3 class="timeline-header">
-                                <a href="#">User ID: ${row.user_id}</a> updated item <strong>#${row.item_code}</strong>
-                            </h3>
-                            <div class="timeline-body">
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <strong>Start Time:</strong> ${row.start_time || 'N/A'}<br>
-                                        <strong>Stop Time:</strong> ${row.stop_time || 'N/A'}
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <strong>Item Code:</strong> <code>${row.item_code}</code><br>
-                                        <strong>Status:</strong> <span class="badge ${statusClass}">${row.status}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="timeline-footer">
-                                <span class="badge badge-light border">ID: #${row.id}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                $container.append(timelineItemHtml);
-            });
-
-            // Append AdminLTE end-of-timeline marker icon
-            $container.append(`
-                <div>
-                    <i class="far fa-clock bg-gray"></i>
-                </div>
-            `);
-        }
-    });
-
-//fetch fileSend Table
-    // var FileSendLinkTable = $('#FileSendTable').DataTable({
-    //     responsive: true,
-    //     lengthChange: true,
-    //     autoWidth: false,
-    //     serverSide: true,
-    //     processing: true,
-    //     ajax: {
-    //         url: "{{ route('FileSendShowAll') }}",
-    //         type: 'GET'
-    //     },
-    //     columns: [
-    //         { data: 'ao_name' },
-    //         { data: 'from_email' },
-    //         { data: 'to_email' },
-    //         { 
-    //             data: 'file_link',
-    //             render: function(data) {
-    //                 if (!data) return '';
-                    
-    //                 // Renders as a standard clickable blueprint hyperlink
-    //                 return '<a href="' + data + '" target="_blank" style="text-decoration: underline; color: blue;">' + data + '</a>';
-    //             }
-    //         },
-    //         { data: 'created_at' },
-    //         { data: 'status' },
-    //            {
-    //             data: 'id', 
-    //             orderable: false, 
-    //             searchable: false, 
-    //             render: function (data) {
-    //                         // 1. Generate the Laravel named route using your exact route name
-    //                         var editUrl = "{{ route('getArtworkFileDetail', ':id') }}";
-                            
-    //                         // 2. Replace the placeholder with the dynamic ID from the data row
-    //                         editUrl = editUrl.replace(':id', data);
-
-    //                         // 3. Return an HTML link element styled as a button
-    //                         return `<a href="${editUrl}" class="btn btn-sm btn-primary">Edit</a>`;
-    //                     }
-    //             }
-    //     ]
-    // });
-
-    // fetch fileSend Table
-var FileSendLinkTable = $('#FileSendTable').DataTable({
-    responsive: true,
-    lengthChange: true,
-    autoWidth: false,
-    serverSide: true,
-    processing: true,
-    order: [[5, 'desc']],
-    
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
-    dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
-         '<"row"<"col-md-12"tr>>' +
-         '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
-         
-    language: {
-        search: "_INPUT_",
-        searchPlaceholder: "Search records...",
-        lengthMenu: "Show _MENU_ entries",
-        processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>'
-    },
-    
-    ajax: {
-        url: "{{ route('FileSendShowAll') }}",
-        type: 'GET'
-    },
-    columns: [
-        { 
-            data: 'item_code',
-            render: function(data) {
-                return '<span class="font-weight-bold">' + (data || '') + '</span>';
-            }
-        },
-        { data: 'ao_name' },
-        { data: 'from_email' },
-        { data: 'to_email' },
-        { 
-            data: 'file_link',
-            render: function(data) {
-                if (!data) return '<span class="text-muted">No Link</span>';
-                return '<a href="' + data + '" target="_blank" class="btn btn-xs btn-outline-primary">' +
-                            '<i class="fas fa-external-link-alt mr-1"></i> View Link' +
-                       '</a>';
-            }
-        },
-        { data: 'created_at' },
-        { 
-            data: 'status',
-            render: function(data) {
-                if (!data) return '';
-                var statusLower = data.toString().toLowerCase();
-                var badgeClass = 'badge-secondary';
-                var iconClass = 'fa-info-circle';
-
-                if (statusLower.includes('in progress') || statusLower.includes('active')) {
-                    badgeClass = 'badge-success pulse-animation';
-                    iconClass = 'fa-play';
-                } else if (statusLower.includes('pending') || statusLower.includes('waiting')) {
-                    badgeClass = 'badge-warning';
-                    iconClass = 'fa-clock';
-                } else if (statusLower.includes('completed') || statusLower.includes('done')) {
-                    badgeClass = 'badge-secondary';
-                    iconClass = 'fa-check-double';
-                } else if (statusLower.includes('rejected') || statusLower.includes('error')) {
-                    badgeClass = 'badge-danger';
-                    iconClass = 'fa-times-circle';
-                }
-
-                return '<span class="badge ' + badgeClass + ' p-1">' +
-                            '<i class="fas ' + iconClass + ' mr-1"></i>' + data +
-                       '</span>';
-            }
-        },
-        {
-            data: 'rfa_reference', 
-            orderable: false, 
-            searchable: false, 
-            render: function (data) {
-               
-                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
-                editUrl = editUrl.replace(':item_id', data);
-
-                return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
-                            '<i class="fas fa-edit mr-1"></i> Editss' +
-                       '</button>';
-            }
-        }
-    ]
-});
-
-
-//ready for item code creation
-var FileSendLinkTable = $('#ReadyForItemCodeTable').DataTable({
-    responsive: true,
-    lengthChange: true,
-    autoWidth: false,
-    serverSide: true,
-    processing: true,
-    order: [[5, 'desc']],
-    
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
-    dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
-         '<"row"<"col-md-12"tr>>' +
-         '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
-         
-    language: {
-        search: "_INPUT_",
-        searchPlaceholder: "Search records...",
-        lengthMenu: "Show _MENU_ entries",
-        processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>'
-    },
-    
-    ajax: {
-        url: "{{ route('showAllReadyForItemCode') }}",
-        type: 'GET'
-    },
-    columns: [
-        { 
-           
-    data: 'item_code',
-    render: function(data, type, row) {
-        if (!data) {
-      
-            return '<button type="button" class="btn btn-xs btn-info add-item-code" data-rfa-reference="' +row.rfa_reference+ '">' +
-                '<i class="fas fa-edit mr-1"></i> Add Item Code' +
-                '</button>';
-        }
-        // return '<span class="font-weight-bold">' + data + '</span>';
-    }
-
-
-        },
-        { data: 'ao_name' },
-        { data: 'from_email' },
-        { data: 'to_email' },
-        { 
-            data: 'file_link',
-            render: function(data) {
-                if (!data) return '<span class="text-muted">No Link</span>';
-                return '<a href="' + data + '" target="_blank" class="btn btn-xs btn-outline-primary">' +
-                            '<i class="fas fa-external-link-alt mr-1"></i> View Link' +
-                       '</a>';
-            }
-        },
-        { data: 'created_at' },
-        { 
-            data: 'status',
-            render: function(data) {
-                if (!data) return '';
-                var statusLower = data.toString().toLowerCase();
-                var badgeClass = 'badge-secondary';
-                var iconClass = 'fa-info-circle';
-                console.log(statusLower);
-
-                if (statusLower.includes('in progress') || statusLower.includes('active')) {
-                    badgeClass = 'badge-success pulse-animation';
-                    iconClass = 'fa-play';
-                } else if (statusLower.includes('pending') ||  statusLower.includes('for item code creation')) {
-                    badgeClass = 'badge-warning';
-                    iconClass = 'fa-clock';
-                } else if (statusLower.includes('completed') || statusLower.includes('done')) {
-                    badgeClass = 'badge-secondary';
-                    iconClass = 'fa-check-double';
-                } else if (statusLower.includes('rejected') || statusLower.includes('error')) {
-                    badgeClass = 'badge-danger';
-                    iconClass = 'fa-times-circle';
-                }
-
-                return '<span class="badge ' + badgeClass + ' p-1">' +
-                            '<i class="fas ' + iconClass + ' mr-1"></i>' + data +
-                       '</span>';
-            }
-        },
-        {
-            data: 'rfa_reference', 
-            orderable: false, 
-            searchable: false, 
-            render: function (data,type,row) {
-               
-                var editUrl = "{{ route('toAddItemCode', ':item_id') }}";
-                editUrl = editUrl.replace(':item_id', data);
-
-                  return '<button type="button" ' +
-               'class="btn btn-xs btn-info btn-add-itemcode" ' +
-               'data-url="' + editUrl + '" ' +
-               'data-rfa="' + row.rfa_reference + '">' +
-               '<i class="fas fa-edit mr-1"></i> To Add Item Code' +
-               '</button>';
-            }
-        }
-    ]
-});
-
-    // fetch fileSend supplied Verfication Table
-var FileSendLinkTable = $('#aoApprovalTableBody').DataTable({
-    responsive: true,
-    lengthChange: true,
-    autoWidth: false,
-    serverSide: true,
-    processing: true,
-    order: [[5, 'desc']],
-    
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
-    dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
-         '<"row"<"col-md-12"tr>>' +
-         '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
-         
-    language: {
-        search: "_INPUT_",
-        searchPlaceholder: "Search records...",
-        lengthMenu: "Show _MENU_ entries",
-        processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>'
-    },
-    
-    ajax: {
-        url: "{{ route('FileSendShowAll') }}",
-        type: 'GET'
-    },
-    columns: [
-        { 
-            data: 'item_code',
-            render: function(data) {
-                return '<span class="font-weight-bold">' + (data || '') + '</span>';
-            }
-        },
-        { data: 'ao_name' },
-        { data: 'from_email' },
-        { data: 'to_email' },
-        { 
-            data: 'file_link',
-            render: function(data) {
-                if (!data) return '<span class="text-muted">No Link</span>';
-                return '<a href="' + data + '" target="_blank" class="btn btn-xs btn-outline-primary">' +
-                            '<i class="fas fa-external-link-alt mr-1"></i> View Link' +
-                       '</a>';
-            }
-        },
-        { data: 'created_at' },
-        { 
-            data: 'status',
-            render: function(data) {
-                if (!data) return '';
-                var statusLower = data.toString().toLowerCase();
-                var badgeClass = 'badge-secondary';
-                var iconClass = 'fa-info-circle';
-
-                if (statusLower.includes('in progress') || statusLower.includes('active')) {
-                    badgeClass = 'badge-success pulse-animation';
-                    iconClass = 'fa-play';
-                } else if (statusLower.includes('pending') || statusLower.includes('waiting')) {
-                    badgeClass = 'badge-warning';
-                    iconClass = 'fa-clock';
-                } else if (statusLower.includes('completed') || statusLower.includes('done')) {
-                    badgeClass = 'badge-secondary';
-                    iconClass = 'fa-check-double';
-                } else if (statusLower.includes('rejected') || statusLower.includes('error')) {
-                    badgeClass = 'badge-danger';
-                    iconClass = 'fa-times-circle';
-                }
-
-                return '<span class="badge ' + badgeClass + ' p-1">' +
-                            '<i class="fas ' + iconClass + ' mr-1"></i>' + data +
-                       '</span>';
-            }
-        },
-        {
-            data: 'item_id', 
-            orderable: false, 
-            searchable: false, 
-            render: function (data) {
-                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
-                editUrl = editUrl.replace(':item_id', data);
-
-                return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
-                            '<i class="fas fa-edit mr-1"></i> Edit' +
-                       '</button>';
-            }
-        }
-    ]
-});
-
-// SweetAlert2 Confirmation & Loading Trigger
-$('#FileSendTable').on('click', '.edit-btn', function() {
-    var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
-
-    // Step 1: Show confirmation choice prompt
-    Swal.fire({
-        title: 'Are you sure?',
-        text: "Do you want to open and view this artwork file record?",
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
-        confirmButtonText: 'Yes, proceed!',
-        cancelButtonText: 'Cancel'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            
-            // Step 2: Show native SweetAlert loading screen feedback while routing transfers pages
             Swal.fire({
-                title: 'Loading...',
-                text: 'Please wait while we redirect you.',
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                allowEnterKey: false,
-                didOpen: () => {
-                    Swal.showLoading(); 
-                }
-            });
-
-            // Step 3: Shift pages to the edit view
-            window.location.href = targetUrl;
-        }
-    });
-});
-// $('#ReadyForItemCodeTable').on('click', '.btn-add-itemcode', function() {
-//     var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
-//     var rfa_ref = $(this).data('rfa');
-//     // Step 1: Show confirmation choice prompt
-//     Swal.fire({
-//         title: 'Are you sure?',
-//         text: "Do you want to open and Add Item Code? to "+ rfa_ref,
-//         icon: 'question',
-//         showCancelButton: true,
-//         confirmButtonColor: '#3085d6',
-//         cancelButtonColor: '#d33',
-//         confirmButtonText: 'Yes, proceed!',
-//         cancelButtonText: 'Cancel'
-//     }).then((result) => {
-//         if (result.isConfirmed) {
-            
-//             // Step 2: Show native SweetAlert loading screen feedback while routing transfers pages
-//             Swal.fire({
-//                 title: 'Loading...',
-//                 text: 'Please wait while we redirect you.',
-//                 allowOutsideClick: false,
-//                 allowEscapeKey: false,
-//                 allowEnterKey: false,
-//                 didOpen: () => {
-//                     Swal.showLoading(); 
-//                 }
-//             });
-
-//             // Step 3: Shift pages to the edit view
-//             window.location.href = targetUrl;
-//         }
-//     });
-// });
-$('#ReadyForItemCodeTable').off('click', '.btn-add-itemcode').on('click', '.btn-add-itemcode', function() {
-    var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
-    var rfa_ref   = $(this).data('rfa');
-
-    // Step 1: Show confirmation choice prompt
-    Swal.fire({
-        title: 'Are you sure?',
-        text: "Do you want to open and Add Item Code to " + rfa_ref + "?",
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
-        confirmButtonText: 'Yes, proceed!',
-        cancelButtonText: 'Cancel'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            // Step 2: Show loading screen while saving logs and redirecting
-            Swal.fire({
-                title: 'Loading...',
-                text: 'Please wait while we redirect you.',
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                allowEnterKey: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                }
-            });
-
-            // Step 3: Save to logs first, then redirect to targetUrl
-            $.ajax({
-                url: '/toAddItemCode/{item_id}',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    _token: $('meta[name="csrf-token"]').attr('content'),
-                    rfa_reference: rfa_ref
-                },
-                complete: function() {
-                    // Uses complete() so it redirects cleanly once logging finishes
-                    window.location.href = targetUrl;
-                }
-            });
-        }
-    });
-});
-
-// Global Back-Button Cache Fix
-window.addEventListener('pageshow', function (event) {
-    if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
-        if (typeof Swal !== 'undefined' && Swal.isVisible()) {
-            Swal.close(); // Clears any frozen loaders immediately upon tracking historical entry points
-        }
-    }
-});
-
-    search = function(){
-        console.log($('#search').val());
-        InvoicesTable.search($('#search').val()).draw();
-        PODsTable.search($('#search').val()).draw();
-    }
-        //end
-
-$('#btn_start_time').on('click', function() {
-        // 1. Get the selected ID value from your Select2 input
-        
-        let selectedId = $('#select-tag').val();
-        // 2. Alert the user if they haven't selected an option yet
-        if (!selectedId) {
-            Toast.fire({ icon: 'error', title: 'Please select a Item first!' });
-            return;
-        }
-
-        Swal.fire({  
-            title: 'Are you sure you want to Start this?', 
-            icon: 'warning', 
-            showCancelButton: true,  
-            confirmButtonText: 'Yes',  
-            cancelButtonText: 'No',
-        }).then((result) => {  
-            if (result.isConfirmed || result.value) { 
-                $.ajax({
-                    url: '/timeStart', 
-                    type: 'post',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        id: selectedId 
-                    },
-                    success: function(response){
-                        if (response.success){
-                            Toast.fire({ icon: 'success', title: response.success });
-                            
-                            let currentCount = parseInt($('#total-start-count').text()) || 0;
-                            if (currentCount > 0) {
-                                $('#total-start-count').text(currentCount - 1);
+                title: confirmTitle,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes',
+                cancelButtonText: 'No'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: url,
+                        type: 'POST',
+                        data: {
+                            _token: csrfToken,
+                            id: selectedId
+                        },
+                        success: function (response) {
+                            if (response.success) {
+                                Toast.fire({ icon: 'success', title: response.success });
+                                const $count = $('#total-start-count');
+                                const currentCount = parseInt($count.text(), 10) || 0;
+                                if ($count.length && currentCount > 0) {
+                                    $count.text(currentCount - 1);
+                                }
+                            } else if (response.error) {
+                                Toast.fire({ icon: 'error', title: response.error });
                             }
-                        } else if(response.error){
-                            Toast.fire({ icon: 'error', title: response.error });
+                        },
+                        error: function () {
+                            Toast.fire({ icon: 'error', title: 'Request failed. Please try again.' });
                         }
-                    }
-                }); 
-            }
-        });
-    });
-//stoptime
-       // ==========================================
-        // 3. MO SEARCH MODAL & DATATABLE
-        // ==========================================
-        window.showMOSearch = function() {
-            // if (!validatePrestartSetup('searching for an MO')) return;
-            
-            $('#SearchMOModal').modal('show');
-        }
-
-$('#btn_stop_time').on('click', function() {
-        // 1. Get the selected ID value from your Select2 input
-        
-        let selectedId = $('#select-tag').val();
-        // 2. Alert the user if they haven't selected an option yet
-        if (!selectedId) {
-            Toast.fire({ icon: 'error', title: 'Please select a Item first!' });
-            return;
-        }
-
-        Swal.fire({  
-            title: 'Are you sure you want to Stop this?', 
-            icon: 'warning', 
-            showCancelButton: true,  
-            confirmButtonText: 'Yes',  
-            cancelButtonText: 'No',
-        }).then((result) => {  
-            if (result.isConfirmed || result.value) { 
-                $.ajax({
-                    url: '/timeStop', 
-                    type: 'post',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        id: selectedId 
-                    },
-                    success: function(response){
-                        if (response.success){
-                            Toast.fire({ icon: 'success', title: response.success });
-                            
-                            let currentCount = parseInt($('#total-start-count').text()) || 0;
-                            if (currentCount > 0) {
-                                $('#total-start-count').text(currentCount - 1);
-                            }
-                        } else if(response.error){
-                            Toast.fire({ icon: 'error', title: response.error });
-                        }
-                    }
-                }); 
-            }
-        });
-    });
-
-    });
-</script>
-
-<script>
-    //Clock
-    $(function() {
-        const $timeEl = $('#live-time');
-        const $dateEl = $('#live-date');
-
-        function updateClock() {
-            const now = new Date();
-            
-            // Format time: hh:mm:ss AM/PM
-            const timeString = now.toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: true
+                    });
+                }
             });
+        });
+    }
 
-            // Format date: Day, Month Date, Year
-            const dateString = now.toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric'
-            });
+    handleTimerAction('#btn_start_time', '/timeStart', 'Are you sure you want to start this?');
+    handleTimerAction('#btn_stop_time', '/timeStop', 'Are you sure you want to stop this?');
 
-            // Inject into elements using jQuery .text() for security
-            $timeEl.text(timeString);
-            $dateEl.text(dateString);
+    window.showMOSearch = function () {
+        $('#SearchMOModal').modal('show');
+    };
+
+    window.search = function () {
+        const query = $('#search').val() || '';
+        fileSendTable.search(query).draw();
+        readyForItemCodeTable.search(query).draw();
+        if (aoApprovalTable) aoApprovalTable.search(query).draw();
+        if (usersTimelineTable) usersTimelineTable.search(query).draw();
+    };
+
+    // Prevent stuck SweetAlert loader when navigating back via browser cache
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+            if (typeof Swal !== 'undefined' && Swal.isVisible()) {
+                Swal.close();
+            }
         }
-
-        updateClock(); // Execute immediately on page load
-        setInterval(updateClock, 1000); // Tick every second
     });
+});
+
+// Live Date & Clock
+$(function () {
+    const $timeEl = $('#live-time');
+    const $dateEl = $('#live-date');
+    if (!$timeEl.length && !$dateEl.length) return;
+
+    function updateClock() {
+        const now = new Date();
+        $timeEl.text(now.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+        }));
+        $dateEl.text(now.toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric'
+        }));
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+});
 </script>
 @endsection

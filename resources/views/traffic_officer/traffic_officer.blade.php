@@ -449,7 +449,7 @@
                                 <th>Shared File/Link</th>
                                 <th>Date Sent</th>
                                 <th>Status</th>
-                                <th>View</th>
+                                {{-- <th>View</th> --}}
                                 <th>Action</th>
                                 <th>Check ArtWork</th>
                             </tr>
@@ -571,36 +571,36 @@ var FileSendLinkTable = $('#FileSendTable').DataTable({
 
         },
         // NEW COLUMN: Dynamic To Assign Column
-        {
-            data: null,
-            orderable: false,
-            searchable: false,
+        // {
+        //     data: null,
+        //     orderable: false,
+        //     searchable: false,
 
-            render: function(data,type,row) {
-                let artistName = row.is_Assign_to_Artist;
+        //     render: function(data,type,row) {
+        //         let artistName = row.is_Assign_to_Artist;
           
               
             
-                    return `
-                            <button type="button" 
-                                    class="btn btn-warning btn-sm open-status-modal" 
-                                    data-id="${row.rfa_reference}" 
-                                    data-item-code="${row.item_code ?? ''}"
-                                     data-rfa-reference="${row.rfa_reference}"
-                                     data-item-desc="${row.file_info}"
-                                        data-client-name="${row.client_name}"
-                                    >
-                                <i class="fas fa-edit mr-1"></i> Update Status
-                            </button>
-                        `;
+        //             return `
+        //                     <button type="button" 
+        //                             class="btn btn-warning btn-sm open-status-modal" 
+        //                             data-id="${row.rfa_reference}" 
+        //                             data-item-code="${row.item_code ?? ''}"
+        //                              data-rfa-reference="${row.rfa_reference}"
+        //                              data-item-desc="${row.file_info}"
+        //                                 data-client-name="${row.client_name}"
+        //                             >
+        //                         <i class="fas fa-edit mr-1"></i> Update Status
+        //                     </button>
+        //                 `;
 
-            // If not assigned, render the "Assign To Artist" modal trigger button
+        //     // If not assigned, render the "Assign To Artist" modal trigger button
             
-            },
+        //     },
 
             
             
-        },
+        // },
               {
             data: null,
             orderable: false,
@@ -644,8 +644,8 @@ $('#FileSendTable').on('click', '.edit-btn', function() {
 
     // Step 1: Show confirmation choice prompt
     Swal.fire({
-        title: 'Are you sure?',
-        text: "Do you want to open and view this artwork file record?",
+        title: 'View Artwork Record??',
+        text: "Proceed to view artwork details?",
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',
@@ -672,6 +672,52 @@ $('#FileSendTable').on('click', '.edit-btn', function() {
         }
     });
 });
+// $('#FileSendTable').off('click', '.edit-btn').on('click', '.edit-btn', function() {
+//     var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
+//     var rfa_ref = $(this).data('rfa');   // Optional: Grab data-rfa if your button has it
+
+//     // Step 1: Show confirmation choice prompt
+//     Swal.fire({
+//         title: 'Are you sure?',
+//         text: "Do you want to open and view this artwork file record?",
+//         icon: 'question',
+//         showCancelButton: true,
+//         confirmButtonColor: '#3085d6',
+//         cancelButtonColor: '#d33',
+//         confirmButtonText: 'Yes, proceed!',
+//         cancelButtonText: 'Cancel'
+//     }).then((result) => {
+//         if (result.isConfirmed) {
+//             // Step 2: Show loading screen while saving logs and redirecting
+//             Swal.fire({
+//                 title: 'Loading...',
+//                 text: 'Please wait while we redirect you.',
+//                 allowOutsideClick: false,
+//                 allowEscapeKey: false,
+//                 allowEnterKey: false,
+//                 didOpen: () => {
+//                     Swal.showLoading();
+//                 }
+//             });
+
+//             // Step 3: Save to logs first, then redirect to targetUrl
+//             $.ajax({
+//                 url: '/your-log-endpoint', // <-- Replace with your actual log route URL
+//                 type: 'POST',
+//                 dataType: 'json',
+//                 data: {
+//                     _token: $('meta[name="csrf-token"]').attr('content'),
+//                     rfa_reference: rfa_ref // Pass any relevant data attributes here
+//                 },
+//                 complete: function() {
+//                     // Uses complete() so it redirects cleanly once logging finishes
+//                     window.location.href = targetUrl;
+//                 }
+//             });
+//         }
+//     });
+// });
+
 
 //no item code 
 var FileSendLinkTable = $('#FileSendTable_NoItemCode').DataTable({

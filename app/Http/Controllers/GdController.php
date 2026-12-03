@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActionTakenLog;
 use App\Models\ActivityLog;
 use App\Models\AoFileLink; // Your actual database model
 use App\Models\AoModel;
+use App\Models\ArtWorkFileLinkTemp;
 use App\Models\ArtworkLog;
+use App\Models\ArtworkStatusLog;
+use App\Models\AuditLog;
 use App\Models\CommercialArtist;
 use App\Models\Companion;
 use App\Models\FileVerification;
+use App\Models\HistoryLog;
 use App\Models\User;
 use App\Notifications\ArtWorkNotification;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -239,7 +245,7 @@ class GdController extends Controller
     }
         public function gd_supervisor() // index
     {
-$user = auth()->user();
+        $user = auth()->user();
         ActivityLog::create([
             'user_id'       => $user->id,
             'rfa_reference' => null, // NULL dahil page visit lang ito, wala pang specific RFA
@@ -924,13 +930,147 @@ $user = auth()->user();
 // return view('gd.commercial.artist');
 // }
 
+public function toAssignToArtist(Request $request)
+{
+    $request->validate([
+        'rfa'       => 'required|string',
+        'item_code' => 'nullable|string',
+        'mode'      => 'nullable|string|in:assign,reassign',
+    ]);
 
+    $ref  = $request->rfa;
+    $user = Auth::user();
+
+    $aoFileLink = AoModel::where('rfa_reference', $ref)->first();
+
+    if (!$aoFileLink) {
+        return response()->json([
+            'status'  => 'error',
+            'message' => "RFA reference ({$ref}) not found."
+        ], 404);
+    }
+
+    $oldStatus = $aoFileLink->status;
+    $newStatus = 'GD to Assign Artist';
+
+    // Dynamic remarks based on mode and item_code
+    $actionLabel = ($request->mode === 'reassign') 
+        ? 'GD Supervisor - Reassigning to Artist' 
+        : 'GD Supervisor - Assigning to Artist';
+
+    $remark = $request->filled('item_code') 
+        ? "{$actionLabel} (Item: {$request->item_code})" 
+        : $actionLabel;
+
+    DB::transaction(function () use ($aoFileLink, $ref, $user, $oldStatus, $newStatus, $remark, $request) {
+        $aoFileLink->status = $newStatus;
+        $aoFileLink->save();
+        $modelId = $aoFileLink->id;
+
+        $fileVerification = FileVerification::where('rfa_number', $ref)->first();
+        if ($fileVerification) {
+            $fileVerification->status = $newStatus;
+            $fileVerification->save();
+        }
+
+        $artworkFileLinkTemp = ArtWorkFileLinkTemp::where('rfa_reference', $ref)->first();
+        if ($artworkFileLinkTemp) {
+            $artworkFileLinkTemp->status = $newStatus;
+            $artworkFileLinkTemp->save();
+        }
+
+        // 1. HISTORY LOG
+        HistoryLog::create([
+            'user_id'       => $user->id,
+            'rfa_reference' => $ref,
+            'model_type'    => AoModel::class,
+            'model_id'      => $modelId,
+            'status'        => $newStatus,
+            'old_values'    => ['status' => $oldStatus],
+            'new_values'    => ['status' => $newStatus, 'rfa_reference' => $ref],
+            'remarks'       => $remark,
+        ]);
+
+        // 2. ACTION TAKEN LOG
+        ActionTakenLog::create([
+            'user_id'       => $user->id,
+            'rfa_reference' => $ref,
+            'subject_type'  => AoModel::class,
+            'subject_id'    => $modelId,
+            'action'        => $remark,
+            'remarks'       => $remark,
+        ]);
+
+        // 3. ACTIVITY LOG
+        ActivityLog::create([
+            'user_id'       => $user->id,
+            'rfa_reference' => $ref,
+            'event'         => $newStatus,
+            'description'   => "{$user->name} - {$remark} ({$ref})",
+            'ip_address'    => $request->ip(),
+            'user_agent'    => $request->userAgent(),
+        ]);
+
+        // 4. AUDIT LOG
+        AuditLog::create([
+            'user_id'        => $user->id,
+            'rfa_reference'  => $ref,
+            'auditable_type' => AoModel::class,
+            'auditable_id'   => $modelId,
+            'event'          => $newStatus,
+            'metadata'       => [
+                'rfa_reference' => $ref,
+                'item_code'     => $request->item_code,
+                'mode'          => $request->mode,
+            ],
+            'url'            => $request->fullUrl(),
+            'ip_address'     => $request->ip(),
+            'user_agent'     => $request->userAgent(),
+        ]);
+    });
+
+    return response()->json([
+        'status'  => 'success',
+        'message' => $remark
+    ]);
+}
+// public function assignToArtist(Request $request)
+// {
+
+
+//     $validated = $request->validate([
+//         'item_code'       => 'required|string',
+//         'assigned_artist' => 'nullable|string',
+//         'companions'      => 'nullable|array',
+//         'companions.*'    => 'string',
+//     ]);
+
+//     $artwork = AoModel::where('item_code', $validated['item_code'])->firstOrFail();
+//     $artist  = !empty($validated['assigned_artist'])
+//         ? User::where('emp_id', $validated['assigned_artist'])->firstOrFail()
+//         : null;
+
+//     $artwork->assignTo(
+//         $artist,
+//         $validated['companions'] ?? [],
+//         auth()->user()
+//     );
+
+//     if ($request->ajax() || $request->wantsJson()) {
+//         return response()->json([
+//             'status'  => 'success',
+//             'message' => 'Item Assigned To Artist!',
+//         ]);
+//     }
+
+//     return redirect()->route('gd_supervisor')->with('success', 'Item Assigned To Artist!');
+// }
 public function assignToArtist(Request $request)
 {
     $validated = $request->validate([
-        'item_code'       => 'required|string',
-        'assigned_artist' => 'nullable|string',
-        'companions'      => 'nullable|array',
+        'item_code'       => 'required',
+        'assigned_artist' => 'nullable',
+        'companions'      => 'nullable',
         'companions.*'    => 'string',
     ]);
 
@@ -939,11 +1079,139 @@ public function assignToArtist(Request $request)
         ? User::where('emp_id', $validated['assigned_artist'])->firstOrFail()
         : null;
 
-    $artwork->assignTo(
-        $artist,
-        $validated['companions'] ?? [],
-        auth()->user()
-    );
+    // Check if the selected artist is already assigned to another active artwork
+    if ($artist) {
+        $activeForeignKey = $artwork->assignments()->getForeignKeyName();
+        
+        $isAlreadyAssigned = CommercialArtist::where('user_id', $artist->emp_id)
+            ->where('status', CommercialArtist::STATUS_ASSIGNED)
+            ->where($activeForeignKey, '!=', $artwork->item_code)
+            ->exists();
+
+        if ($isAlreadyAssigned) {
+            $errorMsg = "{$artist->name} is already assigned to another active artwork.";
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => $errorMsg,
+                ], 422);
+            }
+
+            return back()->withErrors(['assigned_artist' => $errorMsg])->withInput();
+        }
+    }
+
+    $companionEmpIds = $validated['companions'] ?? [];
+    $assignedBy      = auth()->user();
+
+    DB::transaction(function () use ($artwork, $artist, $companionEmpIds, $assignedBy, $request) {
+        $now       = Carbon::now();
+        $artistEmp = $artist?->emp_id;
+        $ref       = $artwork->rfa_reference;
+
+        // Capture old values before updating
+        $oldStatus = $artwork->status;
+        $oldArtist = $artwork->activeAssignment?->user_id;
+
+        // 1. Create or update active assignment
+        $assignment = $artwork->activeAssignment ?? $artwork->assignments()->make();
+        $assignment->fill([
+            'user_id'     => $artistEmp,
+            'assigned_at' => $assignment->assigned_at ?? $now,
+            'status'      => CommercialArtist::STATUS_ASSIGNED,
+        ])->save();
+
+        // 2. Sync companions
+        $activeCompanions = $artwork->syncCompanions($companionEmpIds, $artistEmp);
+
+        // 3. Update Artwork & FileVerification statuses quietly
+        $newStatus = AoModel::STATUS_ASSIGNED;
+        $artwork->updateQuietly(['status' => $newStatus]);
+
+        if ($artwork->fileVerification) {
+            $artwork->fileVerification->updateQuietly(['status' => $newStatus]);
+        }
+
+        // Build standardized remarks
+        $artistName    = $artist?->name ?? 'Unassigned';
+        $companionList = !empty($activeCompanions) ? implode(', ', $activeCompanions) : 'None';
+        $remark        = "{$assignedBy->name} assigned artist [{$artistName}] (Companions: {$companionList}) to Item Code [{$artwork->item_code}].";
+
+        // 3b. ARTWORK STATUS LOG (Explicitly creates a new row every time)
+        ArtworkStatusLog::create([
+            'artwork_id'    => $artwork->id,
+            'user_id'       => $assignedBy->id,
+            'role_id'       => $assignedBy->role_id ?? null,
+            'status'        => $newStatus,
+            'rfa_reference' => $ref,
+            'updated_by'    => $assignedBy->id,
+            'created_by'    => $assignedBy->id,
+        ]);
+
+        // 4. HISTORY LOG
+        HistoryLog::create([
+            'user_id'       => $assignedBy->id,
+            'rfa_reference' => $ref,
+            'model_type'    => AoModel::class,
+            'model_id'      => $artwork->id,
+            'status'        => $newStatus,
+            'old_values'    => [
+                'status'          => $oldStatus,
+                'assigned_artist' => $oldArtist,
+            ],
+            'new_values'    => [
+                'status'          => $newStatus,
+                'assigned_artist' => $artistEmp,
+                'companions'      => $activeCompanions,
+                'item_code'       => $artwork->item_code,
+            ],
+            'remarks'       => $remark,
+        ]);
+
+        // 5. ACTION TAKEN LOG
+        ActionTakenLog::create([
+            'user_id'       => $assignedBy->id,
+            'rfa_reference' => $ref,
+            'subject_type'  => AoModel::class,
+            'subject_id'    => $artwork->id,
+            'action'        => 'artist_assigned',
+            'remarks'       => $remark,
+        ]);
+
+        // 6. ACTIVITY LOG
+        ActivityLog::create([
+            'user_id'       => $assignedBy->id,
+            'rfa_reference' => $ref,
+            'event'         => $newStatus,
+            'description'   => "{$remark} ({$ref})",
+            'ip_address'    => $request->ip(),
+            'user_agent'    => $request->userAgent(),
+        ]);
+
+        // 7. AUDIT LOG
+        AuditLog::create([
+            'user_id'        => $assignedBy->id,
+            'rfa_reference'  => $ref,
+            'auditable_type' => AoModel::class,
+            'auditable_id'   => $artwork->id,
+            'event'          => $newStatus,
+            'metadata'       => [
+                'rfa_reference'   => $ref,
+                'item_code'       => $artwork->item_code,
+                'assigned_artist' => $artistEmp,
+                'companions'      => $activeCompanions,
+            ],
+            'url'            => $request->fullUrl(),
+            'ip_address'     => $request->ip(),
+            'user_agent'     => $request->userAgent(),
+        ]);
+
+        // 8. Notify artist
+        if ($artist) {
+            $artist->notify(new ArtWorkNotification($assignment, 'gd_to_artist'));
+        }
+    });
 
     if ($request->ajax() || $request->wantsJson()) {
         return response()->json([
@@ -955,6 +1223,223 @@ public function assignToArtist(Request $request)
     return redirect()->route('gd_supervisor')->with('success', 'Item Assigned To Artist!');
 }
 
+// public function reassignArtist(Request $request)
+// {
+//     $validated = $request->validate([
+//         'item_code'       => 'required|string',
+//         'assigned_artist' => 'required|string',
+//         'companions'      => 'nullable|array',
+//         'companions.*'    => 'string',
+//         'remarks'         => 'nullable|string|max:500',
+//     ]);
+
+//     $artwork = AoModel::with('activeAssignment.user')
+//         ->where('item_code', $validated['item_code'])
+//         ->firstOrFail();
+
+//     if (!$artwork->activeAssignment) {
+//         return response()->json([
+//             'message' => 'Item code has not been assigned yet. Please use Assign first.',
+//         ], 422);
+//     }
+
+//     if ($artwork->activeAssignment->user_id === $validated['assigned_artist']) {
+//         return response()->json([
+//             'message' => 'This artist is already the current assigned artist.',
+//         ], 422);
+//     }
+
+//     $newArtist = User::where('emp_id', $validated['assigned_artist'])->firstOrFail();
+
+//     $artwork->reassignTo(
+//         $newArtist,
+//         $validated['companions'] ?? [],
+//         auth()->user(),
+//         $validated['remarks'] ?? null
+//     );
+
+//     return response()->json([
+//         'status'  => 'success',
+//         'message' => 'Item successfully re-assigned!',
+//     ]);
+// }
+
+// public function reassignArtist(Request $request)
+// {
+//     $validated = $request->validate([
+//         'item_code'       => 'required|string',
+//         'assigned_artist' => 'required|string',
+//         'companions'      => 'nullable|array',
+//         'companions.*'    => 'string',
+//         'remarks'         => 'nullable|string|max:1000',
+//     ]);
+
+//     $artwork = AoModel::where('item_code', $validated['item_code'])->firstOrFail();
+//     $newArtist = User::where('emp_id', $validated['assigned_artist'])->firstOrFail();
+//     $companionEmpIds = $validated['companions'] ?? [];
+
+//     // 1. Check if the new main artist OR any companion is already busy on another artwork
+//     $activeForeignKey = $artwork->assignments()->getForeignKeyName();
+//     $usersToCheck = array_unique(array_merge([$newArtist->emp_id], $companionEmpIds));
+
+//     $busyAssignment = CommercialArtist::whereIn('user_id', $usersToCheck)
+//         ->whereIn('status', [CommercialArtist::STATUS_ASSIGNED, CommercialArtist::STATUS_ACTIVE])
+//         ->where($activeForeignKey, '!=', $artwork->item_code)
+//         ->first();
+
+//     if ($busyAssignment) {
+//         $busyUser = User::where('emp_id', $busyAssignment->user_id)->first();
+//         $busyName = $busyUser ? $busyUser->name : $busyAssignment->user_id;
+//         $errorMsg = "{$busyName} is already assigned to another active artwork.";
+
+//         if ($request->ajax() || $request->wantsJson()) {
+//             return response()->json([
+//                 'status'  => 'error',
+//                 'message' => $errorMsg,
+//             ], 422);
+//         }
+
+//         return back()->withErrors(['assigned_artist' => $errorMsg])->withInput();
+//     }
+
+//     $userRemarks = $validated['remarks'] ?? null;
+//     $reassignedBy = auth()->user();
+
+//     DB::transaction(function () use ($artwork, $newArtist, $companionEmpIds, $reassignedBy, $userRemarks, $request) {
+//         $now = Carbon::now();
+//         $ref = $artwork->rfa_reference;
+//         $previous = $artwork->activeAssignment;
+//         $oldStatus = $artwork->status;
+//         $oldArtistEmp = $previous?->user_id;
+//         $oldMinutes = 0;
+
+//         // 1. Close previous assignment & auto-pause their running timer
+//         if ($previous) {
+//             $startTime = $previous->assigned_at ?? $previous->created_at;
+//             $oldMinutes = (int) round($startTime->diffInMinutes($now));
+
+//             $previous->update([
+//                 'unassigned_at'    => $now,
+//                 'duration_minutes' => $oldMinutes,
+//                 'status'           => CommercialArtist::STATUS_REASSIGNED,
+//             ]);
+
+//             if ($previous->user) {
+//                 $artwork->stopUserOpenTimer($previous->user->id, 'pause', $now);
+//             }
+//         }
+
+//         // 2. Create a fresh active assignment row
+//         $newAssignment = $artwork->assignments()->create([
+//             'user_id'     => $newArtist->emp_id,
+//             'assigned_at' => $now,
+//             'status'      => CommercialArtist::STATUS_ACTIVE,
+//         ]);
+
+//         // 3. Sync companions (removing the new main artist if they were a companion)
+//         $activeCompanions = $artwork->syncCompanions($companionEmpIds, $newArtist->emp_id);
+
+//         // 4. Update Artwork & FileVerification statuses quietly
+//         $newStatus = AoModel::STATUS_ASSIGNED;
+//         $artwork->updateQuietly(['status' => $newStatus]);
+
+//         if ($artwork->fileVerification) {
+//             $artwork->fileVerification->updateQuietly(['status' => $newStatus]);
+//         }
+
+//         // Build standardized remarks
+//         $companionList = !empty($activeCompanions) ? implode(', ', $activeCompanions) : 'None';
+//         $remarkSuffix = !empty($userRemarks) ? " Remarks: {$userRemarks}" : '';
+//         $remark = "{$reassignedBy->name} re-assigned item [{$artwork->item_code}] from [{$oldArtistEmp}] to [{$newArtist->name}] (Companions: {$companionList}).{$remarkSuffix}";
+
+//         // 5. ARTWORK STATUS LOG
+//         ArtworkStatusLog::create([
+//             'artwork_id'    => $artwork->id,
+//             'user_id'       => $reassignedBy->id,
+//             'role_id'       => $reassignedBy->role_id ?? null,
+//             'status'        => $newStatus,
+//             'rfa_reference' => $ref,
+//             'updated_by'    => $reassignedBy->id,
+//             'created_by'    => $reassignedBy->id,
+//         ]);
+
+//         // 6. HISTORY LOG
+//         HistoryLog::create([
+//             'user_id'       => $reassignedBy->id,
+//             'rfa_reference' => $ref,
+//             'model_type'    => AoModel::class,
+//             'model_id'      => $artwork->id,
+//             'status'        => $newStatus,
+//             'old_values'    => [
+//                 'status'             => $oldStatus,
+//                 'assigned_artist'    => $oldArtistEmp,
+//                 'old_artist_minutes' => $oldMinutes,
+//             ],
+//             'new_values'    => [
+//                 'status'          => $newStatus,
+//                 'assigned_artist' => $newArtist->emp_id,
+//                 'companions'      => $activeCompanions,
+//                 'item_code'       => $artwork->item_code,
+//                 'remarks'         => $userRemarks,
+//             ],
+//             'remarks'       => $remark,
+//         ]);
+
+//         // 7. ACTION TAKEN LOG
+//         ActionTakenLog::create([
+//             'user_id'       => $reassignedBy->id,
+//             'rfa_reference' => $ref,
+//             'subject_type'  => AoModel::class,
+//             'subject_id'    => $artwork->id,
+//             'action'        => 'artist_reassigned',
+//             'remarks'       => $remark,
+//         ]);
+
+//         // 8. ACTIVITY LOG
+//         ActivityLog::create([
+//             'user_id'       => $reassignedBy->id,
+//             'rfa_reference' => $ref,
+//             'event'         => 'artist_reassigned',
+//             'description'   => "{$remark} ({$ref})",
+//             'ip_address'    => $request->ip(),
+//             'user_agent'    => $request->userAgent(),
+//         ]);
+
+//         // 9. AUDIT LOG
+//         AuditLog::create([
+//             'user_id'        => $reassignedBy->id,
+//             'rfa_reference'  => $ref,
+//             'auditable_type' => AoModel::class,
+//             'auditable_id'   => $artwork->id,
+//             'event'          => 'artist_reassigned',
+//             'metadata'       => [
+//                 'rfa_reference'      => $ref,
+//                 'item_code'          => $artwork->item_code,
+//                 'old_artist_id'      => $oldArtistEmp,
+//                 'old_artist_minutes' => $oldMinutes,
+//                 'new_artist_id'      => $newArtist->emp_id,
+//                 'companions'         => $activeCompanions,
+//                 'remarks'            => $userRemarks,
+//             ],
+//             'url'            => $request->fullUrl(),
+//             'ip_address'     => $request->ip(),
+//             'user_agent'     => $request->userAgent(),
+//         ]);
+
+//         // 10. Notify new artist
+//         $newArtist->notify(new ArtWorkNotification($newAssignment, 'gd_to_artist'));
+//     });
+
+//     if ($request->ajax() || $request->wantsJson()) {
+//         return response()->json([
+//             'status'  => 'success',
+//             'message' => 'Item Re-assigned To Artist!',
+//         ]);
+//     }
+
+//     return redirect()->route('gd_supervisor')->with('success', 'Item Re-assigned To Artist!');
+// }
+
 public function reassignArtist(Request $request)
 {
     $validated = $request->validate([
@@ -962,56 +1447,206 @@ public function reassignArtist(Request $request)
         'assigned_artist' => 'required|string',
         'companions'      => 'nullable|array',
         'companions.*'    => 'string',
-        'remarks'         => 'nullable|string|max:500',
+        'remarks'         => 'nullable|string|max:1000',
     ]);
 
-    $artwork = AoModel::with('activeAssignment.user')
-        ->where('item_code', $validated['item_code'])
-        ->firstOrFail();
-
-    if (!$artwork->activeAssignment) {
-        return response()->json([
-            'message' => 'Item code has not been assigned yet. Please use Assign first.',
-        ], 422);
-    }
-
-    if ($artwork->activeAssignment->user_id === $validated['assigned_artist']) {
-        return response()->json([
-            'message' => 'This artist is already the current assigned artist.',
-        ], 422);
-    }
-
+    $artwork = AoModel::where('item_code', $validated['item_code'])->firstOrFail();
     $newArtist = User::where('emp_id', $validated['assigned_artist'])->firstOrFail();
+    $companionEmpIds = $validated['companions'] ?? [];
 
-    $artwork->reassignTo(
-        $newArtist,
-        $validated['companions'] ?? [],
-        auth()->user(),
-        $validated['remarks'] ?? null
-    );
+    // 1. Prevent reassigning to the artist who is already assigned to this item
+    $currentAssignment = $artwork->activeAssignment;
+    if ($currentAssignment && $currentAssignment->user_id === $newArtist->emp_id) {
+        $errorMsg = "{$newArtist->name} is already assigned to this artwork.";
 
-    return response()->json([
-        'status'  => 'success',
-        'message' => 'Item successfully re-assigned!',
-    ]);
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $errorMsg,
+            ], 422);
+        }
+
+        return back()->withErrors(['assigned_artist' => $errorMsg])->withInput();
+    }
+
+    // 2. Check if the new main artist OR any companion is already busy on another artwork
+    $activeForeignKey = $artwork->assignments()->getForeignKeyName();
+    $usersToCheck = array_unique(array_merge([$newArtist->emp_id], $companionEmpIds));
+
+    $busyAssignment = CommercialArtist::whereIn('user_id', $usersToCheck)
+        ->whereIn('status', [CommercialArtist::STATUS_ASSIGNED, CommercialArtist::STATUS_ACTIVE])
+        ->where($activeForeignKey, '!=', $artwork->item_code)
+        ->first();
+
+    if ($busyAssignment) {
+        $busyUser = User::where('emp_id', $busyAssignment->user_id)->first();
+        $busyName = $busyUser ? $busyUser->name : $busyAssignment->user_id;
+        $errorMsg = "{$busyName} is already assigned to another active artwork.";
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $errorMsg,
+            ], 422);
+        }
+
+        return back()->withErrors(['assigned_artist' => $errorMsg])->withInput();
+    }
+
+    $userRemarks = $validated['remarks'] ?? null;
+    $reassignedBy = auth()->user();
+
+    DB::transaction(function () use ($artwork, $newArtist, $companionEmpIds, $reassignedBy, $userRemarks, $request) {
+        $now = Carbon::now();
+        $ref = $artwork->rfa_reference;
+        $previous = $artwork->activeAssignment;
+        $oldStatus = $artwork->status;
+        $oldArtistEmp = $previous?->user_id;
+        $oldMinutes = 0;
+
+        // 1. Close previous assignment & auto-pause their running timer
+        if ($previous) {
+            $startTime = $previous->assigned_at ?? $previous->created_at;
+            $oldMinutes = (int) round($startTime->diffInMinutes($now));
+
+            $previous->update([
+                'unassigned_at'    => $now,
+                'duration_minutes' => $oldMinutes,
+                'status'           => CommercialArtist::STATUS_REASSIGNED,
+            ]);
+
+            if ($previous->user) {
+                $artwork->stopUserOpenTimer($previous->user->id, 'pause', $now);
+            }
+        }
+
+        // 2. Create a fresh active assignment row
+        $newAssignment = $artwork->assignments()->create([
+            'user_id'     => $newArtist->emp_id,
+            'assigned_at' => $now,
+            'status'      => CommercialArtist::STATUS_ACTIVE,
+        ]);
+
+        // 3. Sync companions (removing the new main artist if they were a companion)
+        $activeCompanions = $artwork->syncCompanions($companionEmpIds, $newArtist->emp_id);
+
+        // 4. Update Artwork & FileVerification statuses quietly
+        $newStatus = AoModel::STATUS_ASSIGNED;
+        $artwork->updateQuietly(['status' => $newStatus]);
+
+        if ($artwork->fileVerification) {
+            $artwork->fileVerification->updateQuietly(['status' => $newStatus]);
+        }
+
+        // Build standardized remarks
+        $companionList = !empty($activeCompanions) ? implode(', ', $activeCompanions) : 'None';
+        $remarkSuffix = !empty($userRemarks) ? " Remarks: {$userRemarks}" : '';
+        $remark = "{$reassignedBy->name} re-assigned item [{$artwork->item_code}] from [{$oldArtistEmp}] to [{$newArtist->name}] (Companions: {$companionList}).{$remarkSuffix}";
+
+        // 5. ARTWORK STATUS LOG
+        ArtworkStatusLog::create([
+            'artwork_id'    => $artwork->id,
+            'user_id'       => $reassignedBy->id,
+            'role_id'       => $reassignedBy->role_id ?? null,
+            'status'        => $newStatus,
+            'rfa_reference' => $ref,
+            'updated_by'    => $reassignedBy->id,
+            'created_by'    => $reassignedBy->id,
+        ]);
+
+        // 6. HISTORY LOG
+        HistoryLog::create([
+            'user_id'       => $reassignedBy->id,
+            'rfa_reference' => $ref,
+            'model_type'    => AoModel::class,
+            'model_id'      => $artwork->id,
+            'status'        => $newStatus,
+            'old_values'    => [
+                'status'             => $oldStatus,
+                'assigned_artist'    => $oldArtistEmp,
+                'old_artist_minutes' => $oldMinutes,
+            ],
+            'new_values'    => [
+                'status'          => $newStatus,
+                'assigned_artist' => $newArtist->emp_id,
+                'companions'      => $activeCompanions,
+                'item_code'       => $artwork->item_code,
+                'remarks'         => $userRemarks,
+            ],
+            'remarks'       => $remark,
+        ]);
+
+        // 7. ACTION TAKEN LOG
+        ActionTakenLog::create([
+            'user_id'       => $reassignedBy->id,
+            'rfa_reference' => $ref,
+            'subject_type'  => AoModel::class,
+            'subject_id'    => $artwork->id,
+            'action'        => 'artist_reassigned',
+            'remarks'       => $remark,
+        ]);
+
+        // 8. ACTIVITY LOG
+        ActivityLog::create([
+            'user_id'       => $reassignedBy->id,
+            'rfa_reference' => $ref,
+            'event'         => 'artist_reassigned',
+            'description'   => "{$remark} ({$ref})",
+            'ip_address'    => $request->ip(),
+            'user_agent'    => $request->userAgent(),
+        ]);
+
+        // 9. AUDIT LOG
+        AuditLog::create([
+            'user_id'        => $reassignedBy->id,
+            'rfa_reference'  => $ref,
+            'auditable_type' => AoModel::class,
+            'auditable_id'   => $artwork->id,
+            'event'          => 'artist_reassigned',
+            'metadata'       => [
+                'rfa_reference'      => $ref,
+                'item_code'          => $artwork->item_code,
+                'old_artist_id'      => $oldArtistEmp,
+                'old_artist_minutes' => $oldMinutes,
+                'new_artist_id'      => $newArtist->emp_id,
+                'companions'         => $activeCompanions,
+                'remarks'            => $userRemarks,
+            ],
+            'url'            => $request->fullUrl(),
+            'ip_address'     => $request->ip(),
+            'user_agent'     => $request->userAgent(),
+        ]);
+
+        // 10. Notify new artist
+        $newArtist->notify(new ArtWorkNotification($newAssignment, 'gd_to_artist'));
+    });
+
+    if ($request->ajax() || $request->wantsJson()) {
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Item Re-assigned To Artist!',
+        ]);
+    }
+
+    return redirect()->route('gd_supervisor')->with('success', 'Item Re-assigned To Artist!');
 }
 
 public function gdActionTaken(Request $request){
 
   $assignerName = auth()->user()?->name ?? 'Supervisor';
 
-       ActivityLog::create([
-                'user_id'     => auth()->id(),
-                'log_type'    => 'action_taken',
-                'loggable_type' => \App\Models\User::class,
-                // 'loggable_id'   => auth()->id(),
-                'event'       => $request->action_taken,
-                'description' => "{$assignerName} Doing Assessment",
-                'properties'  => [
-                    'gd_supervisor' => auth()->id(),
-                    'action_taken'    => 'Clicked Assessment button',
-                ]
-            ]);
+    ActivityLog::create([
+        'user_id'     => auth()->id(),
+        'log_type'    => 'action_taken',
+        'loggable_type' => \App\Models\User::class,
+        // 'loggable_id'   => auth()->id(),
+        'event'       => $request->action_taken,
+        'description' => "{$assignerName} Doing Assessment",
+        'properties'  => [
+            'gd_supervisor' => auth()->id(),
+            'action_taken'    => 'Clicked Assessment button',
+        ]
+    ]);
 
 }
 

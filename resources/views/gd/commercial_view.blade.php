@@ -56,21 +56,21 @@
 
         /* Vibrant Hero Card Header for Main Workbench */
         .gflow-hero-header {
-            background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
+           
             padding: 1.35rem 1.65rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 14px;
-            color: #ffffff;
+            /* color: #ffffff; */
         }
         .gflow-hero-header .modern-card-title {
-            color: #ffffff;
+            /* color: #ffffff; */
             font-size: 1.2rem;
         }
         .gflow-hero-header #taskDescHeader {
-            color: rgba(255, 255, 255, 0.85) !important;
+            /* color: rgba(255, 255, 255, 0.85) !important; */
         }
 
         .modern-card-title {
@@ -89,7 +89,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            color: #ffffff;
+            /* color: #ffffff; */
             font-size: 0.95rem;
             flex-shrink: 0;
         }
@@ -535,7 +535,7 @@
                 <div class="modern-card">
                     <div class="gflow-hero-header">
                         <div class="d-flex align-items-center flex-wrap" style="gap: 14px;">
-                            <span id="ticketBadge" class="hero-code-pill">{{ $artwork->item_code }}</span>
+                            <span id="ticketBadge" class="">{{ $artwork->item_code }}</span>
                             <div>
                                 <h3 id="taskTitleHeader" class="modern-card-title">Artwork Work Flow (GFLOW)</h3>
                                 <p id="taskDescHeader" class="mb-0 mt-1" style="font-size: 0.9rem;">
@@ -558,7 +558,7 @@
                         @endphp
 
                         <!-- STEP 1: ARTIST ACTION / STATUS SELECTION (REQUIRED BEFORE TIMER) -->
-                        @can('is-artist')
+                        {{-- @can('is-artist') --}}
                         <div class="artist-action-panel">
                             <form id="actionTaken" method="POST">
                                 @csrf
@@ -621,12 +621,12 @@
                                             <option value="For Profreading" {{ $lastActionTaken === 'For Profreading' ? 'selected' : '' }}>For Proofreading</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-6 d-flex justify-content-md-end" style="gap: 10px;">
+                                    {{-- <div class="col-md-6 d-flex justify-content-md-end" style="gap: 10px;">
                                         <button type="button" class="btn btn-light border btn-modern" data-dismiss="modal">Cancel</button>
                                         <button type="submit" class="btn btn-grad-primary btn-modern" id="btnSaveStatus">
                                             <i class="fas fa-save mr-1"></i> Save Changes
                                         </button>
-                                    </div>
+                                    </div> --}}
                                 </div>
 
                                 @if(session('success'))
@@ -636,7 +636,7 @@
                                 @endif
                             </form>
                         </div>
-                        @endcan
+                        {{-- @endcan --}}
 
                         <!-- STEP 2: LIVE COUNTER HERO BANNER -->
                         <div class="timer-hero-box"
@@ -667,7 +667,7 @@
                             </div>
 
                             <!-- Right: Timer Controls -->
-                            @can('is-artist')
+                            {{-- @can('is-artist') --}}
                             <div class="d-flex flex-column align-items-md-end">
                                 <span class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 0.7rem; letter-spacing: 0.06em;">
                                    
@@ -687,7 +687,7 @@
                                     </button>
                                 </div>
                             </div>
-                            @endcan
+                            {{-- @endcan --}}
                         </div>
                     </div>
                 </div>
@@ -714,7 +714,7 @@
                                             <th>Assigned User</th>
                                             <th>Role</th>
                                             <th>Time Spent</th>
-                                            <th>Duration Share</th>
+                                            {{-- <th>Duration Share</th> --}}
                                         </tr>
                                     </thead>
                                     <tbody id="timeSpentDuration">
@@ -746,7 +746,7 @@
                                             <th>Companion User</th>
                                             <th>Role</th>
                                             <th>Time Spent</th>
-                                            <th>Duration Share</th>
+                                            {{-- <th>Duration Share</th> --}}
                                         </tr>
                                     </thead>
                                     <tbody id="timeSpentDuration_companion">
@@ -816,6 +816,41 @@
 
             </div>
         </div>
+
+
+        <div class="modal fade" id="pauseRemarksModal" tabindex="-1" role="dialog"
+     aria-labelledby="pauseRemarksModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form id="pauseRemarksForm"
+      data-url="{{ route('pauseRemark', ['ref' => $artwork->rfa_reference]) }}">
+            @csrf
+
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="pauseRemarksModalLabel">Pause Task</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <label for="pauseRemarks">Remarks <span class="text-danger">*</span></label>
+                    <textarea id="pauseRemarks" name="remarks" class="form-control"
+                              rows="4" maxlength="2000" required
+                              placeholder="Enter why this task is being paused..."></textarea>
+                    <small class="form-text text-muted">Please add a brief note before pausing.</small>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="confirmPauseBtn" class="btn btn-warning">
+                        <i class="fas fa-pause mr-1"></i> Confirm Pause
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
     </section>
 
     {{-- Modals --}}
@@ -874,12 +909,12 @@
                                 </td>
                                 <td class="text-muted">${userRole ?? '-'}</td>
                                 <td><span class="timer-display text-primary font-mono font-weight-bold">${formattedTime}</span></td>
-                                <td>
+                               <!-- <td>
                                     <div class="progress progress-xs mb-1" style="height: 6px;">
                                         <div class="progress-bar bg-primary" role="progressbar" style="width: ${share}%" aria-valuenow="${share}" aria-valuemin="0" aria-valuemax="100"></div>
                                     </div>
                                     <small class="text-muted font-mono">${share}%</small>
-                                </td>
+                                </td>-->
                             </tr>
                         `;
                     });
@@ -942,12 +977,12 @@
                                 </td>
                                 <td class="text-muted">Companion - ${userRole ?? '-'}</td>
                                 <td><span class="timer-display text-primary font-mono font-weight-bold">${formattedTime}</span></td>
-                                <td>
-                                    <div class="progress progress-xs mb-1" style="height: 6px;">
-                                        <div class="progress-bar bg-primary" role="progressbar" style="width: ${share}%" aria-valuenow="${share}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                    <small class="text-muted font-mono">${share}%</small>
-                                </td>
+                                // <td>
+                                //     <div class="progress progress-xs mb-1" style="height: 6px;">
+                                //         <div class="progress-bar bg-primary" role="progressbar" style="width: ${share}%" aria-valuenow="${share}" aria-valuemin="0" aria-valuemax="100"></div>
+                                //     </div>
+                                //     <small class="text-muted font-mono">${share}%</small>
+                                // </td>
                             </tr>
                         `;
                     });
@@ -1023,6 +1058,8 @@
                        </span>`
                     : '';
 
+              console.log(log);
+
                 return `
                     <div>
                         <i class="${style.icon} ${style.bg}"></i>
@@ -1031,7 +1068,7 @@
                                 <i class="far fa-clock"></i> ${log.time}
                             </span>
                             <h3 class="timeline-header border-0 pb-1" style="font-size: 0.9rem;">
-                                ${log.description} ${actionBadge}
+                                ${log.description} ${actionBadge} ${log.remarks}
                             </h3>
                             <div class="timeline-footer pt-0 text-muted" style="font-size: 0.8rem;">
                                 By <strong>${log.actor_name}</strong> &bull; ${log.date}
@@ -1385,6 +1422,50 @@
         // Initialize UI on page load
         renderUI();
     });
+
+
+
+    $('#btnPause').on('click', function (e) {
+    e.preventDefault();
+    $('#pauseRemarks').val('');
+    $('#pauseRemarksModal').modal('show');
+});
+
+
+$('#pauseRemarksForm').on('submit', function (e) {
+    e.preventDefault();
+
+    const remarks = $('#pauseRemarks').val().trim();
+
+    if (!remarks) {
+        $('#pauseRemarks').focus();
+        return;
+    }
+
+    const pauseUrl = $(this).data('url');
+
+    $('#confirmPauseBtn').prop('disabled', true);
+
+    $.ajax({
+        url: pauseUrl,
+        type: 'POST',
+        data: {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            remarks: remarks
+        },
+        success: function () {
+            $('#pauseRemarksModal').modal('hide');
+            location.reload();
+        },
+        error: function (xhr) {
+            const message = xhr.responseJSON?.message || 'Could not save the pause remarks.';
+            alert(message);
+        },
+        complete: function () {
+            $('#confirmPauseBtn').prop('disabled', false);
+        }
+    });
+});
 </script>
 
 @endsection

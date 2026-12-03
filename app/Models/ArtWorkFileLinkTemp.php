@@ -67,24 +67,36 @@ class ArtWorkFileLinkTemp extends Model
         // 1. Create a log when status changes on an existing record
         static::updated(function (ArtWorkFileLinkTemp $model) {
             if ($model->wasChanged('status')) {
-                ArtworkStatusLog::create([
-                    'status'     => $model->status,
-                    'artwork_id' => $model->id,
-                    'created_by' => Auth::id(),
-                    'updated_by' => Auth::id(),
-                ]);
+                // ArtworkStatusLog::create([
+                //     'status'     => $model->status,
+                //     'artwork_id' => $model->id,
+                //     'created_by' => Auth::id(),
+                //     'updated_by' => Auth::id(),
+            //     // ]);
+            // ArtworkStatusLog::create([
+            //     'rfa_reference' =>  $model->rfa_reference,
+            //     'status'        =>  $model->status,
+            //     'artwork_id'    => $model->id,
+            //     'user_id'    => Auth::user()->id,
+            //     'role_id'   => Auth::user()->role_id,
+            //     'created_by'    =>  Auth::user()->id,
+            //     'updated_by'    =>  Auth::user()->id,
+            // ]);
             }
         });
 
         // 2. (Optional) Create an initial log when a new record is created
         static::created(function (ArtWorkFileLinkTemp $model) {
             if (!empty($model->status)) {
-                ArtworkStatusLog::create([
-                    'status'     => $model->status,
-                    'artwork_id' => $model->id,
-                    'created_by' => Auth::id(),
-                    'updated_by' => Auth::id(),
-                ]);
+                // ArtworkStatusLog::create([
+                //     'rfa_reference' =>  $model->rfa_reference,
+                //     'status'        =>  $model->status,
+                //     'artwork_id'    => $model->id,
+                //     'user_id'    => Auth::user()->id,
+                //     'role_id'   => Auth::user()->role_id,
+                //     'created_by'    =>  Auth::user()->id,
+                //     'updated_by'    =>  Auth::user()->id,
+                // ]);
             }
         });
     }

@@ -56,6 +56,51 @@ class AoModel extends Model
      */
     protected static function booted(): void
     {
+
+        // 1. Create a log when status changes on an existing record
+        static::updated(function (AoModel $model) {
+            if ($model->wasChanged('status')) {
+                // ArtworkStatusLog::create([
+                //     'status'     => $model->status,
+                //     'artwork_id' => $model->id,
+                //     'created_by' => Auth::id(),
+                //     'updated_by' => Auth::id(),
+                // ]);
+                ArtworkStatusLog::create([
+                'rfa_reference' =>  $model->rfa_reference,
+                'status'        => $model->status,
+                'artwork_id'    => $model->id,
+                'user_id'    => Auth::user()->id,
+                'role_id'   => Auth::user()->role_id,
+                'created_by'    =>  Auth::user()->id,
+                'updated_by'    =>  Auth::user()->id,
+            ]);
+            }
+        });
+
+        // 2. (Optional) Create an initial log when a new record is created
+        static::created(function (AoModel $model) {
+            if (!empty($model->status)) {
+                // ArtworkStatusLog::create([
+                //     'status'     => $model->status,
+                //     'artwork_id' => $model->id,
+                //     'created_by' => Auth::id(),
+                //     'updated_by' => Auth::id(),
+                // ]);
+
+                ArtworkStatusLog::create([
+                'rfa_reference' =>  $model->rfa_reference,
+                'status'        =>  $model->status,
+                'artwork_id'    => $model->id,
+                'user_id'    => Auth::user()->id,
+                'role_id'   => Auth::user()->role_id,
+                'created_by'    =>  Auth::user()->id,
+                'updated_by'    =>  Auth::user()->id,
+            ]);
+
+            }
+        });
+
         // 1. Generate RFA Reference first so it is available for creation logs
         self::generateRfaReferenceOnCreation();
 
@@ -202,49 +247,50 @@ class AoModel extends Model
     /**
      * Initial assignment of an artwork to an artist and companions.
      */
-    public function assignTo(?User $artist, array $companionEmpIds, User $assignedBy): ?CommercialArtist
-    {
-        return DB::transaction(function () use ($artist, $companionEmpIds, $assignedBy) {
-            $now       = Carbon::now();
-            $artistEmp = $artist?->emp_id;
+    // public function assignTo(?User $artist, array $companionEmpIds, User $assignedBy): ?CommercialArtist
+    // {
 
-            // 1. Create or update active assignment
-            $assignment = $this->activeAssignment ?? $this->assignments()->make();
-            $assignment->fill([
-                'user_id'     => $artistEmp,
-                'assigned_at' => $assignment->assigned_at ?? $now,
-                'status'      => CommercialArtist::STATUS_ASSIGNED,
-            ])->save();
+    //     return DB::transaction(function () use ($artist, $companionEmpIds, $assignedBy) {
+    //         $now       = Carbon::now();
+    //         $artistEmp = $artist?->emp_id;
 
-            // 2. Sync companions (excluding the primary artist)
-            $activeCompanions = $this->syncCompanions($companionEmpIds, $artistEmp);
+    //         // 1. Create or update active assignment
+    //         $assignment = $this->activeAssignment ?? $this->assignments()->make();
+    //         $assignment->fill([
+    //             'user_id'     => $artistEmp,
+    //             'assigned_at' => $assignment->assigned_at ?? $now,
+    //             'status'      => CommercialArtist::STATUS_ASSIGNED,
+    //         ])->save();
 
-            // 3. Update Artwork & FileVerification statuses (Automatically triggers history_logs!)
-            $this->update(['status' => self::STATUS_ASSIGNED]);
+    //         // 2. Sync companions (excluding the primary artist)
+    //         $activeCompanions = $this->syncCompanions($companionEmpIds, $artistEmp);
 
-            if ($this->fileVerification) {
-                $this->fileVerification->updateQuietly(['status' => self::STATUS_ASSIGNED]);
-            }
+    //         // 3. Update Artwork & FileVerification statuses (Automatically triggers history_logs!)
+    //         $this->update(['status' => self::STATUS_ASSIGNED]);
 
-            // 4. Record workflow action in action_taken_logs
-            $artistName    = $artist?->name ?? 'Unassigned';
-            $companionList = !empty($activeCompanions) ? implode(', ', $activeCompanions) : 'None';
+    //         if ($this->fileVerification) {
+    //             $this->fileVerification->updateQuietly(['status' => self::STATUS_ASSIGNED]);
+    //         }
 
-            $this->actionTakenLogs()->create([
-                'user_id'       => $assignedBy->id,
-                'rfa_reference' => $this->rfa_reference,
-                'action'        => 'artist_assigned',
-                'remarks'       => "{$assignedBy->name} assigned artist [{$artistName}] (Companions: {$companionList}) to Item Code [{$this->item_code}].",
-            ]);
+    //         // 4. Record workflow action in action_taken_logs
+    //         $artistName    = $artist?->name ?? 'Unassigned';
+    //         $companionList = !empty($activeCompanions) ? implode(', ', $activeCompanions) : 'None';
 
-            // 5. Notify artist
-            if ($artist) {
-                $artist->notify(new ArtWorkNotification($assignment, 'gd_to_artist'));
-            }
+    //         $this->actionTakenLogs()->create([
+    //             'user_id'       => $assignedBy->id,
+    //             'rfa_reference' => $this->rfa_reference,
+    //             'action'        => 'artist_assigned',
+    //             'remarks'       => "{$assignedBy->name} assigned artist [{$artistName}] (Companions: {$companionList}) to Item Code [{$this->item_code}].",
+    //         ]);
 
-            return $assignment;
-        });
-    }
+    //         // 5. Notify artist
+    //         if ($artist) {
+    //             $artist->notify(new ArtWorkNotification($assignment, 'gd_to_artist'));
+    //         }
+
+    //         return $assignment;
+    //     });
+    // }
 
     // ... keep your reassignTo(), syncCompanions(), and generateRfaReferenceOnCreation() methods below ...
 
@@ -304,63 +350,63 @@ class AoModel extends Model
     /**
      * Reassign this artwork to a new artist while preserving history & auto-pausing active timers.
      */
-    public function reassignTo(User $newArtist, array $companionEmpIds, User $reassignedBy, ?string $remarks = null): CommercialArtist
-    {
-        return DB::transaction(function () use ($newArtist, $companionEmpIds, $reassignedBy, $remarks) {
-            $now          = Carbon::now();
-            $previous     = $this->activeAssignment;
-            $oldArtistEmp = $previous?->user_id;
-            $oldMinutes   = 0;
+    // public function reassignTo(User $newArtist, array $companionEmpIds, User $reassignedBy, ?string $remarks = null): CommercialArtist
+    // {
+    //     return DB::transaction(function () use ($newArtist, $companionEmpIds, $reassignedBy, $remarks) {
+    //         $now          = Carbon::now();
+    //         $previous     = $this->activeAssignment;
+    //         $oldArtistEmp = $previous?->user_id;
+    //         $oldMinutes   = 0;
 
-            // 1. Close previous assignment & auto-pause their running timer
-            if ($previous) {
-                $startTime  = $previous->assigned_at ?? $previous->created_at;
-                $oldMinutes = (int) round($startTime->diffInMinutes($now));
+    //         // 1. Close previous assignment & auto-pause their running timer
+    //         if ($previous) {
+    //             $startTime  = $previous->assigned_at ?? $previous->created_at;
+    //             $oldMinutes = (int) round($startTime->diffInMinutes($now));
 
-                $previous->update([
-                    'unassigned_at'    => $now,
-                    'duration_minutes' => $oldMinutes,
-                    'status'           => CommercialArtist::STATUS_REASSIGNED,
-                ]);
+    //             $previous->update([
+    //                 'unassigned_at'    => $now,
+    //                 'duration_minutes' => $oldMinutes,
+    //                 'status'           => CommercialArtist::STATUS_REASSIGNED,
+    //             ]);
 
-                if ($previous->user) {
-                    $this->stopUserOpenTimer($previous->user->id, 'pause', $now);
-                }
-            }
+    //             if ($previous->user) {
+    //                 $this->stopUserOpenTimer($previous->user->id, 'pause', $now);
+    //             }
+    //         }
 
-            // 2. Create a fresh active assignment row
-            $newAssignment = $this->assignments()->create([
-                'user_id'     => $newArtist->emp_id,
-                'assigned_at' => $now,
-                'status'      => CommercialArtist::STATUS_ACTIVE,
-            ]);
+    //         // 2. Create a fresh active assignment row
+    //         $newAssignment = $this->assignments()->create([
+    //             'user_id'     => $newArtist->emp_id,
+    //             'assigned_at' => $now,
+    //             'status'      => CommercialArtist::STATUS_ACTIVE,
+    //         ]);
 
-            // 3. Sync companions (removing the new main artist if they were a companion)
-            $activeCompanions = $this->syncCompanions($companionEmpIds, $newArtist->emp_id);
+    //         // 3. Sync companions (removing the new main artist if they were a companion)
+    //         $activeCompanions = $this->syncCompanions($companionEmpIds, $newArtist->emp_id);
 
-            // 4. Log reassignment history
-            $remarkText = !empty($remarks) ? " Remarks: {$remarks}" : '';
+    //         // 4. Log reassignment history
+    //         $remarkText = !empty($remarks) ? " Remarks: {$remarks}" : '';
 
-            $this->activityLogs()->create([
-                'user_id'     => $reassignedBy->id,
-                'log_type'    => 'history',
-                'event'       => 'artist_reassigned',
-                'description' => "{$reassignedBy->name} re-assigned item [{$this->item_code}] to [{$newArtist->name}].{$remarkText}",
-                'properties'  => [
-                    'old_artist_id'      => $oldArtistEmp,
-                    'old_artist_minutes' => $oldMinutes,
-                    'new_artist_id'      => $newArtist->emp_id,
-                    'companions'         => $activeCompanions,
-                    'remarks'            => $remarks,
-                ],
-            ]);
+    //         $this->activityLogs()->create([
+    //             'user_id'     => $reassignedBy->id,
+    //             'log_type'    => 'history',
+    //             'event'       => 'artist_reassigned',
+    //             'description' => "{$reassignedBy->name} re-assigned item [{$this->item_code}] to [{$newArtist->name}].{$remarkText}",
+    //             'properties'  => [
+    //                 'old_artist_id'      => $oldArtistEmp,
+    //                 'old_artist_minutes' => $oldMinutes,
+    //                 'new_artist_id'      => $newArtist->emp_id,
+    //                 'companions'         => $activeCompanions,
+    //                 'remarks'            => $remarks,
+    //             ],
+    //         ]);
 
-            // 5. Notify new artist
-            $newArtist->notify(new ArtWorkNotification($newAssignment, 'gd_to_artist'));
+    //         // 5. Notify new artist
+    //         $newArtist->notify(new ArtWorkNotification($newAssignment, 'gd_to_artist'));
 
-            return $newAssignment;
-        });
-    }
+    //         return $newAssignment;
+    //     });
+    // }
 
     /**
      * Add new companions while ensuring the primary artist is never duplicated as a companion.

@@ -14,18 +14,18 @@
                 <i class="fas fa-project-diagram"></i>
             </div>
             <div>
-                <h1 class="font-weight-bold text-white mb-0" style="font-size: 1.55rem; letter-spacing: -0.02em;">
+                <h1 class="font-weight-bold  mb-0" style="font-size: 1.55rem; letter-spacing: -0.02em;">
                     Artwork Workflow
                 </h1>
-                <p class="text-white-50 mb-0" style="font-size: 0.875rem;">
+                <p class=" mb-0" style="font-size: 0.875rem;">
                     Live production routing, creative assignments &amp; activity timeline
                 </p>
             </div>
         </div>
 
         {{-- Live Clock Pill --}}
-        <div class="d-none d-md-flex align-items-center clock-glass-pill px-3 py-2">
-            <span class="pulse-dot mr-2"></span>
+        <div class="d-none d-md-flex align-items-center  px-3 py-2">
+            {{-- <span class="pulse-dot mr-2"></span> --}}
             <span id="live-date" class="text-white-50 small font-weight-medium mr-2"></span>
             <span class="text-white-50 mr-2">•</span>
             <span id="live-time" class="text-white small font-weight-bold"></span>
@@ -74,12 +74,21 @@
                         </span>
                     </div>
                 </div>
+                 <div class="col-lg-3 col-md-12">
+                    <span class="meta-label">Rfa Reference</span>
+                    <div class="d-flex align-items-center mt-1">
+                        <span class="vibrant-code-pill">
+                            <i class="fas fa-num mr-2"></i>
+                            {{ $artwork->rfa_reference ?? 'N/A' }}
+                        </span>
+                    </div>
+                </div>
             </div>
 
             <hr class="my-3 border-slate-100">
 
             {{-- COLORFUL INTERACTIVE FILTER PILLS --}}
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            {{-- <div class="d-flex align-items-center justify-content-between flex-wrap gap-2" style="display:none; !important">
                 <div class="d-flex align-items-center flex-wrap" id="workflowLegend">
                     <span class="text-muted small font-weight-bold mr-3 my-1">
                         FILTER STAGES:
@@ -107,7 +116,7 @@
                 <div class="text-muted small d-none d-sm-block">
                     <i class="fas fa-arrows-alt-h text-indigo mr-1"></i> Drag canvas or use arrows to explore
                 </div>
-            </div>
+            </div> --}}
         </div>
     </div>
 
@@ -427,7 +436,8 @@
     .hero-header-banner {
         padding: 20px 26px;
         border-radius: 18px;
-        background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
+        /* background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%); */
+        background:#ffffff;
         box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.35);
     }
 

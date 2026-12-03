@@ -15,6 +15,9 @@ class ArtworkStatusLog extends Model
 
     protected $fillable = [
         'status',
+        'user_id',
+        'role_id',
+        'rfa_reference',
         'artwork_id',
         'created_by',
         'updated_by',
