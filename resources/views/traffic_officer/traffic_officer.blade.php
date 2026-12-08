@@ -608,7 +608,7 @@ var FileSendLinkTable = $('#FileSendTable').DataTable({
 
             render: function(data, type, row) {
                 // If an artist is assigned, show their name inside a badge/text
-         
+         console.log(row);
                 if(row.is_verified ===true || row.is_verified ==1){
                     return `
                        

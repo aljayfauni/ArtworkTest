@@ -421,7 +421,7 @@
                     </button>
                 </div>
             </div>
-</form>
+    </form>
     </div>
         <!-- Existing with item code -->
         <form id="aoRfaFormExisting" style="display:none;" action="{{ route('ao_send_link') }}" method="POST">

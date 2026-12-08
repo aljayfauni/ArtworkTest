@@ -98,8 +98,9 @@
 @endcan
 
 
-                          @can('is-supervisor')
+@can('is-supervisor')
     <div class="btn-group btn-group-sm" role="group" aria-label="Assessment actions">
+
         @if ($item_detail->status === 'For Item Code Creation' || $item_detail->status === 'Submitted')
             <button type="button"
                     class="btn btn-success btn-done d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill"
@@ -110,8 +111,11 @@
                 <i class="fas fa-check mr-1"></i>
                 <span>Done</span>
             </button>
-        <button type="button"
-                    class="btn btn-warning btn-assess d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
+        @endif
+
+        @if ($item_detail->item_code != '' && $item_detail->status === 'For Item Code Creation')
+            <button type="button"
+                    class="btn btn-warning btn-reassess-with-item-code d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
                     data-id="{{ $item_detail->id }}"
                     data-rfareference="{{ $item_detail->rfa_reference }}"
                     data-client="{{ $item_detail->client_name ?? '' }}"
@@ -119,7 +123,21 @@
                 <i class="fas fa-redo mr-1"></i>
                 <span>Re-Assess</span>
             </button>
-        @elseif ($item_detail->status === 'For File Verification')
+        @endif
+
+        @if (in_array($item_detail->status, ['Assigned To Artist', 'GD to Assign Artist', 'Verified','GD Assess']))
+            <button type="button"
+                    class="btn btn-primary btn-assess-with-item-code d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
+                    data-id="{{ $item_detail->id }}"
+                    data-rfareference="{{ $item_detail->rfa_reference }}"
+                    data-client="{{ $item_detail->client_name ?? '' }}"
+                    title="Start Assessment">
+                <i class="fas fa-play mr-1"></i>
+                <span>Start Assess</span>
+            </button>
+        @endif
+
+        @if ($item_detail->status === 'For File Verification')
             <button type="button"
                     class="btn btn-primary btn-assess d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
                     data-id="{{ $item_detail->id }}"
@@ -129,19 +147,10 @@
                 <i class="fas fa-play mr-1"></i>
                 <span>Start Assess</span>
             </button>
-        @else
-            {{-- <button type="button"
-                    class="btn btn-primary btn-assess d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
-                    data-id="{{ $item_detail->id }}"
-                    data-rfareference="{{ $item_detail->rfa_reference }}"
-                    data-client="{{ $item_detail->client_name ?? '' }}"
-                    title="Start Assessment">
-                <i class="fas fa-play mr-1"></i>
-                <span>Start Assess</span>
-            </button> --}}
         @endif
+
     </div>
-@endcan
+@endcan   
                         </div>
                     </div>
                 </div>
@@ -543,6 +552,30 @@
         
          @include('partials.modal.supplied_file_verification_no_item_code')
 <script>
+        // Live clock
+    const $timeEl = $('#live-time');
+    const $dateEl = $('#live-date');
+
+    function updateClock() {
+        const now = new Date();
+
+        $timeEl.text(now.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+        }));
+
+        $dateEl.text(now.toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric'
+        }));
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
 $(document).on('click', '.btn-traffic-verify', function() {
     let $btn = $(this);
 
@@ -788,5 +821,239 @@ $('.btn-assess').on('click',  function () {
         });
     });
 })
+
+//show supplied file verificaiton modal //for gd super visor
+$('.btn-assess-with-item-code').on('click',  function () {
+    var recordId = $(this).data('rfareference'); // rfa reference number
+
+    Swal.fire({
+        title: 'Start Assessment?',
+        text: 'Do you want to start to assess this item?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, start assessing',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        // 1. CLEAR PREVIOUS DATA
+        $('#verificationModal_no_item_code').find('form').trigger('reset');
+        $('#item_code_label_no_item_code').text('');
+        $('#rfa_reference_label_no_item_code').text('');
+        $('#modal_file_link').attr('href', '#').addClass('d-none');
+
+        // 2. Show modal
+        $('#verificationModal').modal('show');
+
+        // 3. Save to logs AND fetch record data
+        $.ajax({
+            url: "/gd_suppliedVerified/" + recordId,
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                console.log(response);
+                if (!response.data) {
+                    $('#verificationModal_no_item_code').modal('hide');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'No Data Found',
+                        text: 'No details were found for this record.',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                // Populate text labels and inputs
+                $('#item_code_label').text(response.data.item_code);
+                $('#rfa_reference_label').text(response.data.rfa_reference);
+                $('#rfa_reference').val(response.data.rfa_reference);
+                $('#verify_file_id').val(recordId);
+                $('#item_code').val(response.data.item_code);
+                $('#client').val(response.data.client_name);
+                $('#spread_h').val(response.data.spread_h);
+                $('#spread_w').val(response.data.spread_w);
+                $('#spread_l').val(response.data.spread_l);
+                $('#folded_h').val(response.data.spread_h);
+                $('#folded_w').val(response.data.spread_w);
+                $('#folded_l').val(response.data.spread_l);
+                $('#default_color_text').val(response.data.colors);
+                $('#application').val(response.data.application);
+
+                $('input[name="file_source"]').prop('checked', false);
+                $(`input[name="file_source"][value="${response.data.file_source}"]`).prop('checked', true);
+
+                $('input[name="color"]').prop('checked', false);
+                $(`input[name="color"][value="${response.data.colors}"]`).prop('checked', true);
+
+                $('#number_of_colors').val(response.data.num_of_colors);
+
+                $('input[name="text_specs"]').prop('checked', false);
+                $(`input[name="text_specs"][value="${response.data.text_specs}"]`).prop('checked', true);
+
+                $('#file_link').val(response.data.file_link);
+                $('#text_specs').val(response.data.text_specs);
+                $('#item_description').val(response.data.file_info);
+
+                let imageTypes = response.data.image_type;
+                if (typeof imageTypes === 'string') {
+                    try { imageTypes = JSON.parse(imageTypes); } catch (e) { imageTypes = []; }
+                }
+
+                $('input[name="image_type[]"]').prop('checked', false);
+                if (Array.isArray(imageTypes)) {
+                    imageTypes.forEach((type) => {
+                        $(`input[name="image_type[]"][value="${type}"]`).prop('checked', true);
+                    });
+                }
+
+                const fileLink = response.data.file_link || response.file_link;
+                if (fileLink) {
+                    $('#modal_file_link').attr('href', fileLink).removeClass('d-none');
+                } else {
+                    $('#modal_file_link').addClass('d-none');
+                }
+                alert('Success!');
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Assessment started & details loaded!',
+                    showConfirmButton: false,
+                    timer: 2000,
+                    timerProgressBar: true
+                });
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to fetch full record:", error);
+                $('#verificationModal').modal('hide');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Error',
+                    text: 'Could not load details. Please Assess First!',
+                    confirmButtonText: 'OK'
+                });
+            }
+        });
+    });
+})
+
+$('.btn-reassess-with-item-code').on('click',  function () {
+    var recordId = $(this).data('rfareference'); // rfa reference number
+
+    Swal.fire({
+        title: 'Start Re-Assessment?',
+        text: 'Do you want to start to Re-assess this item?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, start re-assessing',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        // 1. CLEAR PREVIOUS DATA
+        $('#verificationModal_no_item_code').find('form').trigger('reset');
+        $('#item_code_label_no_item_code').text('');
+        $('#rfa_reference_label_no_item_code').text('');
+        $('#modal_file_link').attr('href', '#').addClass('d-none');
+
+        // 2. Show modal
+        $('#verificationModal_no_item_code').modal('show');
+
+        // 3. Save to logs AND fetch record data
+        $.ajax({
+            url: "/gd_suppliedVerified/" + recordId,
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                console.log(response);
+                if (!response.data) {
+                    $('#verificationModal_no_item_code').modal('hide');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'No Data Found',
+                        text: 'No details were found for this record.',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                // Populate text labels and inputs
+                $('#item_code_label_no_item_code').text(response.data.item_code);
+                $('#rfa_reference_label_no_item_code').text(response.data.rfa_reference);
+                $('#rfa_reference_no_item_code').val(response.data.rfa_reference);
+                $('#verify_file_id_no_item_code').val(recordId);
+                $('#item_code_no_item_code').val(response.data.item_code);
+                $('#client_no_item_code').val(response.data.client_name);
+                $('#spread_h_no_item_code').val(response.data.spread_h);
+                $('#spread_w_no_item_code').val(response.data.spread_w);
+                $('#spread_l_no_item_code').val(response.data.spread_l);
+                $('#folded_h_no_item_code').val(response.data.spread_h);
+                $('#folded_w_no_item_code').val(response.data.spread_w);
+                $('#folded_l_no_item_code').val(response.data.spread_l);
+                $('#default_color_text_no_item_code').val(response.data.colors);
+                $('#application_no_item_code').val(response.data.application);
+
+                $('input[name="file_source_no_item_code"]').prop('checked', false);
+                $(`input[name="file_source_no_item_code"][value="${response.data.file_source}"]`).prop('checked', true);
+
+                $('input[name="color_no_item_code"]').prop('checked', false);
+                $(`input[name="color_no_item_code"][value="${response.data.colors}"]`).prop('checked', true);
+
+                $('#number_of_colors_no_item_code').val(response.data.num_of_colors);
+
+                $('input[name="text_specs_no_item_code"]').prop('checked', false);
+                $(`input[name="text_specs_no_item_code"][value="${response.data.text_specs}"]`).prop('checked', true);
+
+                $('#file_link_no_item_code').val(response.data.file_link);
+                $('#text_specs_no_item_code').val(response.data.text_specs);
+                $('#item_description_no_item_code').val(response.data.file_info);
+
+                let imageTypes = response.data.image_type;
+                if (typeof imageTypes === 'string') {
+                    try { imageTypes = JSON.parse(imageTypes); } catch (e) { imageTypes = []; }
+                }
+
+                $('input[name="image_type_no_item_code[]"]').prop('checked', false);
+                if (Array.isArray(imageTypes)) {
+                    imageTypes.forEach((type) => {
+                        $(`input[name="image_type_no_item_code[]"][value="${type}"]`).prop('checked', true);
+                    });
+                }
+
+                const fileLink = response.data.file_link || response.file_link;
+                if (fileLink) {
+                    $('#modal_file_link').attr('href', fileLink).removeClass('d-none');
+                } else {
+                    $('#modal_file_link').addClass('d-none');
+                }
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Assessment started & details loaded!',
+                    showConfirmButton: false,
+                    timer: 2000,
+                    timerProgressBar: true
+                });
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to fetch full record:", error);
+                $('#verificationModal_no_item_code').modal('hide');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Error',
+                    text: 'Could not load details. Please Assess First!',
+                    confirmButtonText: 'OK'
+                });
+            }
+        });
+    });
+})
+
 </script>
 @endsection

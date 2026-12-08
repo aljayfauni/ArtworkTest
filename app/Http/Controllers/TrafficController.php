@@ -122,7 +122,12 @@ class TrafficController extends Controller
         ->toArray();
 
         // Find which item_codes exist in the FileVerification table in 1 query
-        $verifiedItemCodes = FileVerification::whereIn('item_code', $itemCodes)
+        // $verifiedItemCodes = FileVerification::whereIn('item_code', $itemCodes)
+        //     ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist'])
+        //     ->pluck('item_code')
+        //     ->toArray();
+
+               $verifiedItemCodes = AoModel::whereIn('item_code', $itemCodes)
             ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist'])
             ->pluck('item_code')
             ->toArray();

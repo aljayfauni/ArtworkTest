@@ -176,6 +176,8 @@ Route::get('/getArtworkFileDetail/{item_id}',[\App\Http\Controllers\ArtworkContr
   Route::post('/artwork/{id}/timer', [ArtistController::class, 'toggleTimer'])->name('artwork.timer');
 Route::post('/pauseRemark/{ref}', [ArtistController::class, 'pauseRemark'])
     ->name('pauseRemark');
+
+            Route::get('/gd_suppliedVerified/{id}', [FileVerificationController::class, 'showSuppliedFileVerified'])->name('gd_suppliedVerified.show');
    Route::get('/', function () {
         return redirect('/dashboard');
     });

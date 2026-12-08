@@ -534,7 +534,7 @@ class AoModel extends Model
         }
 
         // 3. Check business hours window boundaries (Before 8 AM or after 6 PM)
-        if ($now->hour < 8 || $now->hour >= 18) {
+        if ($now->hour < 8 || $now->hour >= 19) {
             return true;
         }
 

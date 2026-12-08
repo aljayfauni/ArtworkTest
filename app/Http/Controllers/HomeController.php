@@ -7,6 +7,7 @@ use App\Models\AoModel;
 use App\Models\ArtworkLog;
 use App\Models\ItemList;
 use App\Models\TimeLine;
+use App\Models\TimeLog;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -100,138 +101,315 @@ class HomeController extends Controller
 //     ]); 
 // }
 
-public function index(Request $request)
-{
-    $totalUsers = User::count(); 
-    $users= User::whereNotNull('email')->get();
+// public function index(Request $request)
+// {
+//     $totalUsers = User::count(); 
+//     $users= User::whereNotNull('email')->get();
 
-// Fetch both counts in a single database query
-    $counts = AoModel::selectRaw("
-        COUNT(*) as total_sent,
-        COUNT(CASE WHEN status = 'Opened' THEN 1 END) as total_open
-    ")->first();
+// // Fetch both counts in a single database query
+//     $counts = AoModel::selectRaw("
+//         COUNT(*) as total_sent,
+//         COUNT(CASE WHEN status = 'Opened' THEN 1 END) as total_open
+//     ")->first();
 
-    $totalSentFileLink = $counts->total_sent ?? 0;
-    $totalOpenFile     = $counts->total_open ?? 0;
+//     $totalSentFileLink = $counts->total_sent ?? 0;
+//     $totalOpenFile     = $counts->total_open ?? 0;
         
-        // 1. Fetch available item counts
-        $totalAvailable = DB::selectOne("
-            SELECT COUNT(*) as count 
-            FROM item_lists 
-            WHERE item_code NOT IN (
-                SELECT item_code 
-                FROM time_lines 
-                WHERE status IS NOT NULL AND status != ''
-            )
-        ")->count;
+//         // 1. Fetch available item counts
+//         $totalAvailable = DB::selectOne("
+//             SELECT COUNT(*) as count 
+//             FROM item_lists 
+//             WHERE item_code NOT IN (
+//                 SELECT item_code 
+//                 FROM time_lines 
+//                 WHERE status IS NOT NULL AND status != ''
+//             )
+//         ")->count;
 
-        // 2. Fetch tracking status counter aggregations
-        $totalStart = DB::selectOne("SELECT COUNT(*) as count FROM time_lines WHERE status = 'started'")->count;
-        $totalStop  = DB::selectOne("SELECT COUNT(*) as count FROM time_lines WHERE status = 'stopped'")->count;
+//         // 2. Fetch tracking status counter aggregations
+//         $totalStart = DB::selectOne("SELECT COUNT(*) as count FROM time_lines WHERE status = 'started'")->count;
+//         $totalStop  = DB::selectOne("SELECT COUNT(*) as count FROM time_lines WHERE status = 'stopped'")->count;
 
-        // Fetch items that are NOT YET inserted into the time_lines table
-        $availableItemsForSelect = DB::table('item_lists')
-            ->whereNotExists(function ($query) {
-                $query->select(DB::raw(1))
-                    ->from('time_lines')
-                    ->whereColumn('time_lines.item_code', 'item_lists.item_code');
-            })
-            ->select('item_code')
-            ->get();
+//         // Fetch items that are NOT YET inserted into the time_lines table
+//         $availableItemsForSelect = DB::table('item_lists')
+//             ->whereNotExists(function ($query) {
+//                 $query->select(DB::raw(1))
+//                     ->from('time_lines')
+//                     ->whereColumn('time_lines.item_code', 'item_lists.item_code');
+//             })
+//             ->select('item_code')
+//             ->get();
 
-        // 3. JOIN both item_lists AND users tables to get all required metadata
-        $timeLineList = DB::table('time_lines')
-            ->leftJoin('item_lists', 'time_lines.item_code', '=', 'item_lists.item_code')
-            ->leftJoin('users', 'time_lines.user_id', '=', 'users.id') // Joins the user accounts
-            ->select(
-                'time_lines.*', 
-                'item_lists.item_name',
-                'users.name as user_name' // Aliased to prevent naming conflicts
-            )
-            ->orderBy('time_lines.item_code')
-            ->orderBy('time_lines.start_time', 'asc')
-            ->get(); 
+//         // 3. JOIN both item_lists AND users tables to get all required metadata
+//         $timeLineList = DB::table('time_lines')
+//             ->leftJoin('item_lists', 'time_lines.item_code', '=', 'item_lists.item_code')
+//             ->leftJoin('users', 'time_lines.user_id', '=', 'users.id') // Joins the user accounts
+//             ->select(
+//                 'time_lines.*', 
+//                 'item_lists.item_name',
+//                 'users.name as user_name' // Aliased to prevent naming conflicts
+//             )
+//             ->orderBy('time_lines.item_code')
+//             ->orderBy('time_lines.start_time', 'asc')
+//             ->get(); 
 
-        // return view('dashboard', [
-        //     'totalUsers'              => $totalUsers,
-        //     'totalAvailable'          => $totalAvailable,
-        //     'totalStart'              => $totalStart,
-        //     'totalStop'               => $totalStop,
-        //     'timeLineList'            => $timeLineList,
-        //     'availableItemsForSelect' => $availableItemsForSelect, // Added variable
-        //       'users'                   => $users,
-        // ]); 
+//         // return view('dashboard', [
+//         //     'totalUsers'              => $totalUsers,
+//         //     'totalAvailable'          => $totalAvailable,
+//         //     'totalStart'              => $totalStart,
+//         //     'totalStop'               => $totalStop,
+//         //     'timeLineList'            => $timeLineList,
+//         //     'availableItemsForSelect' => $availableItemsForSelect, // Added variable
+//         //       'users'                   => $users,
+//         // ]); 
 
-   $user= Auth::user();
-// dd($user->role->access);
+//    $user= Auth::user();
+// // dd($user->role->access);
 
 
-        // ao 
-        $ao_records_links = AoModel::where('ao_user_id', Auth::user()->emp_id)
-                    ->orderBy('created_at', 'desc')
-                    ->get();
+//         // ao 
+//         $ao_records_links = AoModel::where('ao_user_id', Auth::user()->emp_id)
+//                     ->orderBy('created_at', 'desc')
+//                     ->get();
                 
         
-        // get all artworklogs
-        //  $getAtworkLogs =  ArtworkLog::where('user_id',Auth::user()->id);
+//         // get all artworklogs
+//         //  $getAtworkLogs =  ArtworkLog::where('user_id',Auth::user()->id);
 
-        $getAtworkLogs = ArtworkLog::with(['user', 'file'])
-                ->latest()
-                ->take(15)
-                ->get();
-        $logs = $getAtworkLogs;
-        // $unreadCount = ArtworkLog::where('status', NULL)->count(); //
+//         $getAtworkLogs = ArtworkLog::with(['user', 'file'])
+//                 ->latest()
+//                 ->take(15)
+//                 ->get();
+//         $logs = $getAtworkLogs;
+//         // $unreadCount = ArtworkLog::where('status', NULL)->count(); //
 
-        // Filter the collection based on the nested 'file' relationship status
-        $unreadCount = $logs->filter(function ($log) {
-            return $log->file && is_null($log->file->status);
-        })->count();
+//         // Filter the collection based on the nested 'file' relationship status
+//         $unreadCount = $logs->filter(function ($log) {
+//             return $log->file && is_null($log->file->status);
+//         })->count();
 
-        // 3. If AJAX submission, return JSON response with rendered partial HTML
-        if ($request->ajax()) {
-            // $html = view('partials.artwork_logs', compact('logs', 'unreadCount'))->render();
+//         // 3. If AJAX submission, return JSON response with rendered partial HTML
+//         if ($request->ajax()) {
+//             // $html = view('partials.artwork_logs', compact('logs', 'unreadCount'))->render();
 
-            return response()->json([
-                'success'     => 'RFA Link sent successfully!',
-                'html'        => $html,
-                'unreadCount' => $unreadCount,
-            ]);
-        }
-
-
-// Query to pull all user tables from SQL Server
-// Query to find tables containing 'FG' anywhere in their name
-// $mo_sql = "
-//     SELECT TABLE_NAME 
-//     FROM INFORMATION_SCHEMA.TABLES 
-//     WHERE TABLE_TYPE = 'BASE TABLE'
-//       AND TABLE_NAME LIKE '%FG%'
-// ";
+//             return response()->json([
+//                 'success'     => 'RFA Link sent successfully!',
+//                 'html'        => $html,
+//                 'unreadCount' => $unreadCount,
+//             ]);
+//         }
 
 
+// // Query to pull all user tables from SQL Server
+// // Query to find tables containing 'FG' anywhere in their name
+// // $mo_sql = "
+// //     SELECT TABLE_NAME 
+// //     FROM INFORMATION_SCHEMA.TABLES 
+// //     WHERE TABLE_TYPE = 'BASE TABLE'
+// //       AND TABLE_NAME LIKE '%FG%'
+// // ";
 
 
 
 
 
-        // Pass the records to your blade file
-            return view('dashboard', [
-            'totalUsers'              => $totalUsers,
-            'totalAvailable'          => $totalAvailable,
-            'totalStart'              => $totalStart,
-            'totalStop'               => $totalStop,
-            'timeLineList'            => $timeLineList,
-            'availableItemsForSelect' => $availableItemsForSelect, // Added variable
-            'users'                   => $users,
 
-            'ao_records_links'        =>$ao_records_links,
-            'totalSentFileLink'       => $totalSentFileLink,
-            'totalOpenFile'           => $totalOpenFile,
-            // 'logs'                    =>$logs, //show logs and activity
-            'unreadCount'             =>$unreadCount,
+
+//         // Pass the records to your blade file
+//             return view('dashboard', [
+//             'totalUsers'              => $totalUsers,
+//             'totalAvailable'          => $totalAvailable,
+//             'totalStart'              => $totalStart,
+//             'totalStop'               => $totalStop,
+//             'timeLineList'            => $timeLineList,
+//             'availableItemsForSelect' => $availableItemsForSelect, // Added variable
+//             'users'                   => $users,
+
+//             'ao_records_links'        =>$ao_records_links,
+//             'totalSentFileLink'       => $totalSentFileLink,
+//             'totalOpenFile'           => $totalOpenFile,
+//             // 'logs'                    =>$logs, //show logs and activity
+//             'unreadCount'             =>$unreadCount,
             
-        ]); 
-}
+//         ]); 
+// }
+
+
+public function index()
+    {
+        $artworks = AoModel::whereNotNull('item_code')
+            ->latest('id')
+            ->take(25)
+            ->get();
+
+        $itemCodes = $artworks->pluck('item_code')->filter()->unique()->values();
+
+        $logsByItem = TimeLog::whereIn('item_code', $itemCodes)
+            ->orderBy('recorded_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('item_code');
+
+        // Active primary artists (unassigned_at IS NULL)
+        $activeAssignments = DB::table('commercial_artist')
+            ->leftJoin('users', 'users.emp_id', '=', 'commercial_artist.user_id')
+            ->whereIn('commercial_artist.item_code', $itemCodes)
+            ->whereNull('commercial_artist.unassigned_at')
+            ->select(
+                'commercial_artist.item_code',
+                'commercial_artist.user_id as emp_id',
+                'users.id as user_id',
+                'users.name as artist_name'
+            )
+            ->get()
+            ->groupBy('item_code');
+
+        // Companions per item_code
+        $companionsByItem = DB::table('companion')
+            ->leftJoin('users', 'users.emp_id', '=', 'companion.user_id')
+            ->whereIn('companion.item_code', $itemCodes)
+            ->select(
+                'companion.item_code',
+                'companion.user_id as emp_id',
+                'users.id as user_id',
+                'users.name as companion_name'
+            )
+            ->get()
+            ->groupBy('item_code');
+
+        $queueItems = $artworks->map(function ($artwork) use ($logsByItem, $activeAssignments, $companionsByItem) {
+            $code = $artwork->item_code;
+            $logs = $logsByItem->get($code, collect());
+            $latestLog = $logs->last();
+
+            $isRunning = $latestLog && in_array($latestLog->action, ['start', 'resume'], true);
+
+            $totalSeconds = 0;
+            $activeStart = null;
+
+            foreach ($logs as $log) {
+                if (in_array($log->action, ['start', 'resume'], true)) {
+                    $activeStart = Carbon::parse($log->recorded_at);
+                } elseif (in_array($log->action, ['pause', 'stop', 'finish'], true) && $activeStart) {
+                    $end = Carbon::parse($log->recorded_at);
+                    if ($end->greaterThan($activeStart)) {
+                        $totalSeconds += $activeStart->diffInSeconds($end);
+                    }
+                    $activeStart = null;
+                }
+            }
+
+            if ($isRunning && $activeStart) {
+                $totalSeconds += $activeStart->diffInSeconds(now());
+            }
+
+            $primary = $activeAssignments->get($code)?->first();
+            $companions = ($companionsByItem->get($code) ?? collect())
+                ->pluck('companion_name')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $status = 'Unassigned';
+            if ($isRunning) {
+                $status = 'Working';
+            } elseif ($latestLog && $latestLog->action === 'pause') {
+                $status = 'Paused';
+            } elseif ($latestLog && in_array($latestLog->action, ['stop', 'finish'], true)) {
+                $status = 'Finished';
+            } elseif ($primary?->artist_name) {
+                $status = 'Paused';
+            }
+
+            $artworkStatus = $artwork->status ?: 'Pending';
+
+            $displayTitle = $artwork->ao_name
+                ?: ($artwork->client_name ? "{$artwork->client_name} ({$artwork->rfa_reference})" : $artwork->rfa_reference);
+
+            return [
+                'id'             => $artwork->id,
+                'code'           => $code,
+                'title'          => $displayTitle,
+                'client_name'    => $artwork->client_name,
+                'rfa_reference'  => $artwork->rfa_reference,
+                'artwork_status' => $artworkStatus,
+                'artist'         => $primary?->artist_name,
+                'companions'     => $companions,
+                'status'         => $status,
+                'is_running'     => (bool) $isRunning,
+                'last_action'    => $latestLog?->action,
+                'elapsedSeconds' => (int) $totalSeconds,
+                'lastTickAt'     => now()->getTimestampMs(),
+            ];
+        })->values();
+
+        // Today's tracked seconds per user_id from time_logs
+        $todayStart = Carbon::today()->startOfDay();
+        $todayEnd = Carbon::today()->endOfDay();
+
+        $todayLogs = TimeLog::whereBetween('recorded_at', [$todayStart, $todayEnd])
+            ->orderBy('recorded_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('user_id');
+
+        $artistUsers = User::whereNotNull('emp_id')
+            ->orderBy('name')
+            ->get();
+
+        $artistWorkloads = $artistUsers->map(function ($u) use ($todayLogs) {
+            $uLogs = $todayLogs->get($u->id, collect());
+            $seconds = 0;
+            $startAt = null;
+            $currentlyWorking = false;
+
+            foreach ($uLogs as $log) {
+                if (in_array($log->action, ['start', 'resume'], true)) {
+                    $startAt = Carbon::parse($log->recorded_at);
+                    $currentlyWorking = true;
+                } elseif (in_array($log->action, ['pause', 'stop', 'finish'], true) && $startAt) {
+                    $endAt = Carbon::parse($log->recorded_at);
+                    if ($endAt->greaterThan($startAt)) {
+                        $seconds += $startAt->diffInSeconds($endAt);
+                    }
+                    $startAt = null;
+                    $currentlyWorking = false;
+                }
+            }
+
+            if ($currentlyWorking && $startAt) {
+                $seconds += $startAt->diffInSeconds(now());
+            }
+
+            $activeCount = DB::table('commercial_artist')
+                ->where('user_id', $u->emp_id)
+                ->whereNull('unassigned_at')
+                ->count();
+
+            $hours = round($seconds / 3600, 1);
+            $pct = min(100, (int) round(($hours / 8.0) * 100));
+
+            return [
+                'name'       => $u->name,
+                'role'       => $u->role ?? 'Artist',
+                'hours'      => $hours,
+                'seconds'    => $seconds,
+                'pct'        => $pct,
+                'active'     => $activeCount,
+                'is_working' => $currentlyWorking,
+            ];
+        })->values();
+
+        return view('dashboard', [
+            'queueItems'        => $queueItems,
+            'artistWorkloads'   => $artistWorkloads,
+            'totalSentFileLink' => AoModel::where('is_sent', 1)->count(),
+            'totalOpenFile'     => AoModel::where('is_opened', 1)->count(),
+            'totalStop'         => TimeLog::whereIn('action', ['stop', 'finish'])->count(),
+        ]);
+    }
+
 
 public function timeline(Request $request)
 {

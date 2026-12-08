@@ -31,26 +31,26 @@ return new class extends Migration
 //     $table->timestamps();
 // });
 
-Schema::create('time_logs', function (Blueprint $table) {
-    $table->id();
-    
-    // 🔗 Safe link to main ao_file_links table ID (This works perfectly)
-    $table->unsignedInteger('ao_file_link_id'); 
-    $table->foreign('ao_file_link_id')
-          ->references('id')
-          ->on('ao_file_links')
-          ->onDelete('cascade');
+ Schema::create('time_logs', function (Blueprint $table) {
+            $table->id();
 
-    $table->string('item_code')->nullable(); 
+            // 1. Create the column (BIGINT to match ao_file_links.id)
+            $table->unsignedBigInteger('ao_file_link_id'); 
 
-    // 💡 FIX: Keep the user_id column to store the emp_id, 
-    // but remove the ->foreign()->references() constraint that is crashing SQL Server!
-    $table->unsignedInteger('user_id'); 
+            // 2. Attach the foreign key constraint
+            $table->foreign('ao_file_link_id')
+                  ->references('id')
+                  ->on('ao_file_links')
+                  ->onDelete('cascade');
 
-    $table->string('action'); // 'start', 'pause', 'resume', 'finish'
-    $table->dateTime('recorded_at'); 
-    $table->timestamps();
-});
+        
+             $table->string('item_code')->nullable(); 
+            $table->unsignedInteger('user_id'); 
+            $table->string('action'); // 'start', 'pause', 'resume', 'finish'
+            $table->dateTime('recorded_at'); 
+               $table->string('action_taken')->nullable(); 
+            $table->timestamps();
+        });
 
 
 

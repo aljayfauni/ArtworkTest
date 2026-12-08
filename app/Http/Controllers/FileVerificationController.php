@@ -101,7 +101,7 @@ public function FileRecievedLinkShowAll()
                 
               $fileRecieved = AoModel::whereNotNull('item_code')
                 ->whereIn('assigned_to_role_id', [1,2,3,4])
-                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist'])
+                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist','pause','started','resume','finish','revision','proof_reading'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -347,16 +347,39 @@ public function FileRecievedLinkShowAllNoItemCode()
 public function showSuppliedFileVerified($id)
 {
     try {
-        // Group the query conditions properly to prevent global OR leakage
-        $data = getFileReceivedLinkById()
-            ->where(function ($query) use ($id) {
-                $query->where('rfa_reference', $id)
-                      ->orWhere('assigned_to_role_id', 3);
-            })
-            // If $id is actually the primary key, change this to ->where('id', $id) 
-            // Or if $id is the rfa_reference string, keep it as below:
-            ->where('rfa_reference', $id) 
-            ->first();
+        // dd('test');
+        // // Group the query conditions properly to prevent global OR leakage
+        // $data = getFileReceivedLinkById()
+        //     ->where(function ($query) use ($id) {
+        //         $query->where('rfa_reference', $id)
+        //               ->orWhere('assigned_to_role_id', 3);
+        //     })
+        //     // If $id is actually the primary key, change this to ->where('id', $id) 
+        //     // Or if $id is the rfa_reference string, keep it as below:
+        //     ->where('rfa_reference', $id) 
+        //     ->first();
+
+
+          $data =   AoModel::where('assigned_to_role_id', Auth::user()->role_id)
+                    ->whereNotNull('item_code')
+                    ->where('rfa_reference', $id)
+                    ->where('assigned_to_role_id',Auth::user()->role_id)
+                    ->orWhere('assigned_to_role_id', 3)
+                    ->first();
+
+        
+        $user    = auth()->user();
+        $ref     = trim($data->rfa_reference);
+        $modelId = $data->id ?? 0;  
+
+        // Check kung na-assess na dati
+        $isReassess = HistoryLog::where('rfa_reference', $ref)
+            ->where('remarks', 'LIKE', '%assess%')
+            ->exists();
+
+        $remark = $isReassess
+            ? 'GD Supervisor re-assessed item. Supplied File Verification for No Item Code.'
+            : 'GD Supervisor started item assessment. Supplied File Verification for No Item Code';
 
         if (!$data) {
             return response()->json([
@@ -364,6 +387,50 @@ public function showSuppliedFileVerified($id)
                 'message' => 'Record not found or access denied.'
             ], 404);
         }
+
+          HistoryLog::create([
+            'user_id'       => $user->id,
+            'rfa_reference' => $ref,
+            'model_type'    => AoModel::class,
+            'model_id'      => $modelId,
+            'status'        => null,
+            'old_values'    => null,
+            'new_values'    => ['rfa_reference' => $ref],
+            'remarks'       => $remark,
+        ]);
+
+        // 2. ACTION TAKEN LOG
+        ActionTakenLog::create([
+            'user_id'       => $user->id,
+            'rfa_reference' => $ref,
+            'subject_type'  => AoModel::class,
+            'subject_id'    => $modelId,
+            'action'        => $remark,
+            'remarks'       => $remark,
+        ]);
+
+        // 3. ACTIVITY LOG
+        ActivityLog::create([
+            'user_id'       => $user->id,
+            'rfa_reference' => $ref,
+            'event'         => $isReassess ? 'gd_reassess' : 'gd_assess',
+            'description'   => "{$user->name} - {$remark} ({$ref})",
+            'ip_address'    => request()->ip(),
+            'user_agent'    => request()->userAgent(),
+        ]);
+
+        // 4. AUDIT LOG
+        AuditLog::create([
+            'user_id'        => $user->id,
+            'rfa_reference'  => $ref,
+            'auditable_type' => AoModel::class,
+            'auditable_id'   => $modelId,
+            'event'          => $isReassess ? 'gd_reassess' : 'gd_assess',
+            'metadata'       => ['rfa_reference' => $ref],
+            'url'            => request()->fullUrl(),
+            'ip_address'     => request()->ip(),
+            'user_agent'     => request()->userAgent(),
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -535,7 +602,7 @@ public function showSuppliedFileVerified_NoItemCode($id)
         $data = getFileReceivedLinkById_NoItemCode()
             ->where('rfa_reference', $rfaReference)
             ->first();
-
+               
         if (!$data) {
             return response()->json([
                 'status'  => 'error',
@@ -746,7 +813,8 @@ public function saveFileVerification(Request $request)
         $suppliedVerified->text_specs         = $request->input('text_specs');
         $suppliedVerified->other_specs        = is_array($request->input('other_specs')) ? json_encode($request->input('other_specs')) : json_encode([]);
         $suppliedVerified->image_type         = is_array($request->input('image_type')) ? json_encode($request->input('image_type')) : json_encode([]);
-        $suppliedVerified->status             = $suppliedVerified->status ;
+        // $suppliedVerified->status             = $suppliedVerified->status ;
+        $suppliedVerified->status             = 'GD Assess' ;
 
         // 6. Persist to MS SQL Server (Runs UPDATE if found, INSERT if new)
         $suppliedVerified->save();
@@ -787,7 +855,9 @@ public function saveFileVerification(Request $request)
             $aoModelRecord->image_type     = is_array($request->input('image_type')) ? json_encode($request->input('image_type')) : json_encode([]);
             
             // Status update
-            $aoModelRecord->status         = $aoModelRecord->status ;
+            // $aoModelRecord->status         = $aoModelRecord->status ;
+            $aoModelRecord->status         = 'GD Assess' ;
+            
             // application 
              $aoModelRecord->application         = $request->input('application');
             // Save updates to AoModel table
@@ -824,14 +894,47 @@ public function saveFileVerification(Request $request)
             $artwork_filelink_temp->image_type     = is_array($request->input('image_type')) ? json_encode($request->input('image_type')) : json_encode([]);
             
             // Status update
-            $artwork_filelink_temp->status         = $artwork_filelink_temp->status;
+            // $artwork_filelink_temp->status         = $artwork_filelink_temp->status;
+            $artwork_filelink_temp->status         = 'GD Assess';
             // application 
              $artwork_filelink_temp->application         = $request->input('application');
             // Save updates to AoModel table
             $artwork_filelink_temp->save();
+            // dd($artwork_filelink_temp->status);
         }
+
+         else {
+            
+    // --- INSERT new record ---
+    $artwork_filelink_temp = ArtWorkFileLinkTemp::create([
+        'rfa_reference'   => trim($request->input('rfa_reference')),
+        'item_code'       => $request->input('item_code'),
+        'client_name'     => $validated['client'],
+        'description'     => $request->input('item_description'),
+        'file_info'       => $request->input('item_description'),
+        'spread_size'     => $request->input('size_spread'),
+        'folded_size'     => $request->input('size_folded'),
+        'spread_h'        => $request->input('spread_h'),
+        'spread_w'        => $request->input('spread_w'),
+        'spread_l'        => $request->input('spread_l'),
+        'folded_h'        => $request->input('folded_h'),
+        'folded_w'        => $request->input('folded_w'),
+        'folded_l'        => $request->input('folded_l'),
+        'file_source'     => $request->input('file_source'),
+        'file_source_other' => $request->input('file_source_other'),
+        'num_of_colors'   => $request->input('number_of_colors'),
+        'colors'          => $request->input('color'),
+        'image_type'      => is_array($request->input('image_type')) ? json_encode($request->input('image_type')) : json_encode([]),
+        'application'     => $request->input('application'),
+        'status'        =>  'GD Assess',
+
+          
+    ]);
+        $artwork_filelink_temp->save();
+}
+
         $user    = auth()->user();
-        $ref     = trim($request->input('rfa_reference_no_item_code'));
+        $ref     = trim($request->input('rfa_reference'));
         $modelId = $aoModelRecord->id ?? $suppliedVerified->id ?? 0;
 
         // logs
@@ -884,7 +987,7 @@ public function saveFileVerification(Request $request)
          ArtworkStatusLog::create([
                 'rfa_reference' => $ref,
                 'status'        => "For Item Code Creation",
-                'artwork_id'    => $aoModelRecord->id,
+                'artwork_id'    => $modelId,
                 'user_id'    => $user->id,
                 'role_id'   => $user->role_id,
                 'created_by'    => $user?->id,
@@ -901,9 +1004,10 @@ public function saveFileVerification(Request $request)
            
         $recipientUser->notify(new ArtWorkNotification($suppliedVerified ,'gd_to_ao'));
             }
-        
+       
 
         return redirect()->back()->with('success', 'Artwork request & specifications saved successfully!');
+    
 
     } catch (ValidationException $e) {
         throw $e;

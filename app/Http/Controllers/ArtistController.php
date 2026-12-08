@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AoModel;
 use App\Models\CommercialArtist;
+use App\Models\FileVerification;
 use App\Models\TimeLog;
 use App\Models\User;
 use Carbon\Carbon;
@@ -541,74 +542,241 @@ public function getShareTimeDurationCompanion(Request $request, $id)
 
 // app/Http/Controllers/ArtistController.php
 
-public function toggleTimer(Request $request, $item_code)
-{
-   
-    $artwork = AoModel::where('item_code', $item_code)->firstOrFail();
+// public function toggleTimer(Request $request, $item_code)
+// {
+// //    dd('test');
+//     $artwork = AoModel::where('item_code', $item_code)->firstOrFail();
 
-    $action = $request->input('action'); // 'start', 'pause', 'resume', 'finish'
-    $actionTaken = $request->input('action_taken')
-        ?? $artwork->timeLogs()->latest('recorded_at')->value('action_taken');// 'Re-touching', 'Revision', 'Redesign', 'For Profreading'
+//     $action = $request->input('action'); // 'start', 'pause', 'resume', 'finish'
+//     $actionTaken = $request->input('action_taken')
+//         ?? $artwork->timeLogs()->latest('recorded_at')->value('action_taken');// 'Re-touching', 'Revision', 'Redesign', 'For Profreading'
   
-        $now = Carbon::now();
+//         $now = Carbon::now();
 
-    // Block attempts outside working hours
-    if (in_array($action, ['start', 'resume']) && $artwork->isCompanyOffTime()) {
-        return response()->json([
-            'status'  => 'error',
-            'message' => 'Tracking is locked. Operational hours are Monday to Friday, 8:00 AM - 6:00 PM.'
-        ], 403);
+//     // Block attempts outside working hours
+//     if (in_array($action, ['start', 'resume']) && $artwork->isCompanyOffTime()) {
+//         return response()->json([
+//             'status'  => 'error',
+//             'message' => 'Tracking is locked. Operational hours are Monday to Friday, 8:00 AM - 6:00 PM.'
+//         ], 403);
+//     }
+
+//     $logUserId = auth()->id();
+//     $userName  = auth()->user()?->name ?? 'Artist';
+
+//     if (!$logUserId) {
+//         return response()->json([
+//             'status'  => 'error',
+//             'message' => 'User is not authenticated.'
+//         ], 422);
+//     }
+
+//     // 1. Create TimeLog (existing logic)
+//     TimeLog::create([
+//         'ao_file_link_id' => $artwork->id,
+//         'item_code'       => $artwork->item_code,
+//         'user_id'         => $logUserId,
+//         'action'          => $action,
+//         'action_taken'    => $actionTaken,
+//         'recorded_at'     => $now,
+//     ]);
+
+//     // 2. Create ActivityLog entry so it appears in the Artwork timeline
+//     $actionLabels = [
+//         'start'  => "{$userName} started working on item [{$item_code}].",
+//         'pause'  => "{$userName} paused the timer.",
+//         'resume' => "{$userName} resumed working on item [{$item_code}].",
+//         'finish' => "{$userName} finished the task.",
+//     ];
+
+//     $artwork->activityLogs()->create([
+//         'user_id'     => $logUserId,
+//         'log_type'    => 'history',
+//         'event'       => "timer_{$action}",
+//         'description' => $actionLabels[$action] ?? "{$userName} triggered {$action}.",
+//         'properties'  => [
+//             'item_code'   => $item_code,
+//             'action'      => $action,
+//             'recorded_at' => $now->toDateTimeString(),
+//         ],
+//     ]);
+
+//     $isRunning = in_array($action, ['start', 'resume']);
+
+//     return response()->json([
+//         'status'        => 'success',
+//         'is_running'    => $isRunning,
+//         'started_at'    => $isRunning ? $now->toIso8601String() : null,
+//         'total_seconds' => $artwork->total_seconds,
+//     ]);
+// }
+
+ public function toggleTimer(Request $request, string $item_code)
+    {
+  
+        $validated = $request->validate([
+            'action'       => 'required|in:start,pause,resume,finish',
+            'action_taken' => 'nullable|string|max:255',
+        ]);
+
+        $user = $request->user();
+
+        if (!$user) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'User is not authenticated.',
+            ], 401);
+        }
+
+        $result = DB::transaction(function () use ($validated, $item_code, $user) {
+            $artwork = AoModel::where('item_code', $item_code)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $latestLog = TimeLog::where('ao_file_link_id', $artwork->id)
+                ->orderByDesc('recorded_at')
+                ->orderByDesc('id')
+                ->first();
+
+            $currentlyRunning = $latestLog
+                && in_array($latestLog->action, ['start', 'resume'], true);
+
+            $action = $validated['action'];
+            $actionTaken = $validated['action_taken'];
+
+            if (in_array($action, ['start', 'resume'], true) && $currentlyRunning) {
+                return ['error' => 'The shared timer is already running.'];
+            }
+
+            if (in_array($action, ['pause', 'finish'], true) && !$currentlyRunning) {
+                return ['error' => 'The shared timer is not running.'];
+            }
+
+            if (
+                in_array($action, ['start', 'resume'], true)
+                && $artwork->isCompanyOffTime()
+            ) {
+                return ['error' => 'Tracking is locked. Operational hours are Monday to Friday, 8:00 AM - 6:00 PM.', 'code' => 403];
+            }
+
+            $now = Carbon::now();
+
+            $actionTaken = $validated['action_taken']
+                ?? $latestLog?->action_taken
+                ?? 'Re-touching';
+
+                 $AoModel = AoModel::where('item_code', $item_code);
+                    $AoModel->update([
+                        'status' => $action,
+                        'action_taken' => $actionTaken
+                    ]);
+
+                    if ($action !== 'start' && $action !== 'resume') {
+                        AoModel::where('item_code', $item_code)->update([
+                            'is_running' => 0
+                        ]);
+                    } else {
+                        AoModel::where('item_code', $item_code)->update([
+                            'is_running' => 1
+                        ]);
+                    }
+
+                FileVerification::where('item_code', $item_code)
+      
+            ->update(['status' =>$action ]);
+            
+            TimeLog::create([
+                'ao_file_link_id' => $artwork->id,
+                'item_code'       => $artwork->item_code,
+                'user_id'         => $user->id,
+                'action'          => $action,
+                'action_taken'    => $actionTaken,
+                'recorded_at'     => $now,
+            ]);
+
+            $labels = [
+                'start'  => "{$user->name} started working on item [{$item_code}].",
+                'pause'  => "{$user->name} paused the timer.",
+                'resume' => "{$user->name} resumed working on item [{$item_code}].",
+                'finish' => "{$user->name} finished the task.",
+            ];
+
+            $artwork->activityLogs()->create([
+                'user_id'     => $user->id,
+                'log_type'    => 'history',
+                'event'       => "timer_{$action}",
+                'description' => $labels[$action],
+                'properties'  => [
+                    'item_code'   => $item_code,
+                    'action'      => $action,
+                    'recorded_at' => $now->toDateTimeString(),
+                ],
+            ]);
+
+            return ['success' => true];
+        });
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $result['error'],
+            ], $result['code'] ?? 409);
+        }
+
+        return $this->timerStatus($item_code);
     }
 
-    $logUserId = auth()->id();
-    $userName  = auth()->user()?->name ?? 'Artist';
+    /**
+     * Return shared timer status. This intentionally does not filter by user_id.
+     */
+    public function timerStatus(string $item_code)
+    {
+        $artwork = AoModel::where('item_code', $item_code)->firstOrFail();
 
-    if (!$logUserId) {
+        $logs = TimeLog::where('ao_file_link_id', $artwork->id)
+            ->orderBy('recorded_at')
+            ->orderBy('id')
+            ->get();
+
+        $latestLog = $logs->last();
+
+        $isRunning = $latestLog
+            && in_array($latestLog->action, ['start', 'resume'], true);
+
+        // Sum completed running intervals, then add the current interval if running.
+        $totalSeconds = 0;
+        $activeStart = null;
+
+        foreach ($logs as $log) {
+            if (in_array($log->action, ['start', 'resume'], true)) {
+                $activeStart = Carbon::parse($log->recorded_at);
+            } elseif (
+                in_array($log->action, ['pause', 'finish'], true)
+                && $activeStart
+            ) {
+                $end = Carbon::parse($log->recorded_at);
+
+                if ($end->greaterThan($activeStart)) {
+                    $totalSeconds += $activeStart->diffInSeconds($end);
+                }
+
+                $activeStart = null;
+            }
+        }
+
+        if ($isRunning && $activeStart) {
+            $totalSeconds += $activeStart->diffInSeconds(now());
+        }
+
         return response()->json([
-            'status'  => 'error',
-            'message' => 'User is not authenticated.'
-        ], 422);
+            'status'        => 'success',
+            'item_code'     => $artwork->item_code,
+            'is_running'    => (bool) $isRunning,
+            'last_action'   => $latestLog?->action,
+            'started_at'    => $isRunning ? $activeStart?->toIso8601String() : null,
+            'total_seconds' => $totalSeconds,
+        ]);
     }
-
-    // 1. Create TimeLog (existing logic)
-    TimeLog::create([
-        'ao_file_link_id' => $artwork->id,
-        'item_code'       => $artwork->item_code,
-        'user_id'         => $logUserId,
-        'action'          => $action,
-        'action_taken'    => $actionTaken,
-        'recorded_at'     => $now,
-    ]);
-
-    // 2. Create ActivityLog entry so it appears in the Artwork timeline
-    $actionLabels = [
-        'start'  => "{$userName} started working on item [{$item_code}].",
-        'pause'  => "{$userName} paused the timer.",
-        'resume' => "{$userName} resumed working on item [{$item_code}].",
-        'finish' => "{$userName} finished the task.",
-    ];
-
-    $artwork->activityLogs()->create([
-        'user_id'     => $logUserId,
-        'log_type'    => 'history',
-        'event'       => "timer_{$action}",
-        'description' => $actionLabels[$action] ?? "{$userName} triggered {$action}.",
-        'properties'  => [
-            'item_code'   => $item_code,
-            'action'      => $action,
-            'recorded_at' => $now->toDateTimeString(),
-        ],
-    ]);
-
-    $isRunning = in_array($action, ['start', 'resume']);
-
-    return response()->json([
-        'status'        => 'success',
-        'is_running'    => $isRunning,
-        'started_at'    => $isRunning ? $now->toIso8601String() : null,
-        'total_seconds' => $artwork->total_seconds,
-    ]);
-}
 
 /**
  * Fetch combined assignment & timer activity logs for an item_code
@@ -826,7 +994,7 @@ public function getActivityLogs(Request $request)
         return response()->json([]);
     }
 
-    // 1. Start query (removed 'activity_logs.properties' from select)
+    // 1. Start query
     $query = $artwork->activityLogs()
         ->reorder()
         ->leftJoin('users', 'users.id', '=', 'activity_logs.user_id')
@@ -843,18 +1011,28 @@ public function getActivityLogs(Request $request)
     $query->where(function ($q) {
         $q->whereIn('activity_logs.event', [
             'timer_start',
-            'timer_pause',
             'timer_resume',
             'timer_finish',
             'artist_reassigned',
             'companion_added',
         ])
-        ->orWhere('activity_logs.description', 'like', '%work tracking%')
-        ->orWhere('activity_logs.description', 'like', '%active work session%')
-        ->orWhere('activity_logs.description', 'like', '%finished%')
-        ->orWhere('activity_logs.description', 'like', '%reassign%')
-        ->orWhere('activity_logs.description', 'like', '%companion%');
-        
+        // Only include 'timer_pause' if remarks is NOT null and NOT empty
+        ->orWhere(function ($pauseQuery) {
+            $pauseQuery->where('activity_logs.event', 'timer_pause')
+                ->whereNotNull('activity_logs.remarks')
+                ->where('activity_logs.remarks', '!=', '');
+        })
+        // Note: Ensure description fallbacks don't accidentally pull in remark-less pauses
+        ->orWhere(function ($descQuery) {
+            $descQuery->where(function ($sub) {
+                $sub->where('activity_logs.description', 'like', '%work tracking%')
+                    ->orWhere('activity_logs.description', 'like', '%active work session%')
+                    ->orWhere('activity_logs.description', 'like', '%finished%')
+                    ->orWhere('activity_logs.description', 'like', '%reassign%')
+                    ->orWhere('activity_logs.description', 'like', '%companion%');
+            })
+            ->where('activity_logs.event', '!=', 'timer_pause');
+        });
     });
 
     // Get time_logs for this item to grab action_taken
@@ -882,7 +1060,7 @@ public function getActivityLogs(Request $request)
                 'description'  => $log->description,
                 'action_taken' => $actionTaken,
                 'actor_name'   => $log->actor_name ?? 'System',
-                'remarks'       =>$log->remarks ??'',
+                'remarks'      => $log->remarks ?? '',
                 'time'         => \Carbon\Carbon::parse($log->created_at)->format('h:i:s A'),
                 'date'         => \Carbon\Carbon::parse($log->created_at)->format('M d, Y'),
             ];
@@ -909,7 +1087,7 @@ public function pauseRemark(Request $request, string $ref)
 
     DB::table('activity_logs')->insert([
         'user_id'        => auth()->id(),
-        'event'          => 'pause',
+        'event'          => 'timer_pause',
         'description'    => Auth::user()->name . 'Artwork paused',
         'ip_address'     => $request->ip(),
         'user_agent'     => $request->userAgent(),

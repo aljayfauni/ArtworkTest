@@ -632,7 +632,7 @@ var FileSendLinkTable = $('#FileSendTable').DataTable({
 
             render: function(data, type, row) {
                 let artistName = row.is_Assign_to_Artist;
-                console.log(artistName);
+                // console.log(artistName);
                 // If an artist is assigned, show their name inside a badge/text
                 if (artistName) {
                     return ` <button type="button" 
@@ -909,8 +909,8 @@ $('#FileSendTable tbody').on('click', 'tr', function (e) {
     }
 
     // You now have access to all row properties directly:
-    console.log("Selected Row ID:", rowData.id);
-    console.log("Full Row Data:", rowData);
+    // console.log("Selected Row ID:", rowData.id);
+    // console.log("Full Row Data:", rowData);
 
     // Call your edit function or modal trigger here using rowData.id
 });
@@ -991,7 +991,7 @@ $.ajax({
     type: "GET",
     dataType: "json",
     success: function (response) {
-        console.log(response.data);
+        // console.log(response.data);
 
         if (!response.data) {
             console.error("No data found in response");
@@ -1214,7 +1214,7 @@ $('#FileSendTable').on('click', '.btn-specifications', function (e) {
         dataType: "json", 
         success: function (response) { 
             // Diagnostic check: check your console to confirm this logs exactly when you click!
-            console.log("AJAX Success Data Received:", response); 
+            // console.log("AJAX Success Data Received:", response); 
 
             // 1. Populate the hidden File ID element
             $('#spec_file_id').val(response.id || '');
@@ -1401,7 +1401,7 @@ $('#btn_stop_time').on('click', function() {
         },
         success: function (response) {
             // Logs the complete response object (success, html, unreadCount, logs array)
-            console.log('Full Response:', response);
+            // console.log('Full Response:', response);
 
             // Logs only the array of ArtworkLog models
             if (response.logs) {
