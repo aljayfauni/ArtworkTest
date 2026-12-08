@@ -430,7 +430,7 @@
                     </div>
                 </div>
                 <span class="badge" style="background: #dcfce7; color: #166534; padding: 7px 12px; border-radius: 8px; font-weight: 700; font-size: 11px;">
-                    <i class="fas fa-user-check mr-1"></i> LEAD ARTIST
+                    <i class="fas fa-user-check mr-1"></i> GD ARTIST
                 </span>
             </div>
 

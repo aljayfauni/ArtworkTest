@@ -1,1566 +1,540 @@
 @extends('adminlte::page')
 
-@section('title', 'Dashboard')
+@section('title', 'Production Command Center')
 
 @section('plugins.Sweetalert2', true)
 @section('plugins.Datatables', true)
 @section('plugins.DatatablesPlugins', true)
 
 @section('content_header')
-    {{-- <h1><i class="fas fa-solid fa-chart-line"></i> Dashboard</h1> --}}
-    @can('is-admin')
+    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 12px;">
+        <div class="d-flex align-items-center" style="gap: 12px;">
+            <div class="d-flex align-items-center justify-content-center rounded shadow-sm"
+                 style="width: 42px; height: 42px; background: #2563eb; color: #fff; font-size: 18px;">
+                <i class="fas fa-layer-group"></i>
+            </div>
+            <div>
+                <h1 class="m-0 font-weight-bold" style="font-size: 1.35rem; color: #0f172a;">
+                    Production Command Center
+                </h1>
+                <small class="text-muted">Artwork Workflow &amp; Real-Time Artist Tracking</small>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
+            <span class="badge badge-light border px-3 py-2 text-muted" id="auto-sync-indicator" style="font-size: 0.78rem; border-radius: 999px;">
+                <i class="fas fa-sync-alt mr-1 text-primary"></i> Auto-sync active
+            </span>
+            <span class="badge badge-light border px-3 py-2 text-success" style="font-size: 0.82rem; border-radius: 999px;">
+                <i class="fas fa-circle mr-1" style="font-size: 0.65rem;"></i>
+                Operational Hours: Mon–Fri, 8:00 AM – 6:00 PM
+            </span>
+            <span class="badge badge-light border px-3 py-2 text-dark" style="font-size: 0.82rem; border-radius: 999px;">
+                <i class="far fa-clock mr-1 text-primary"></i>
+                <span id="live-date"></span> &bull; <strong id="live-time"></strong>
+            </span>
+        </div>
+    </div>
+
     <style>
-        .main-sidebar { display: none !important; }
-        .content-wrapper, .main-header { margin-left: 0 !important; }
-    </style>
-    <!-- Custom CSS for Horizontal Scrolling Timeline Layout -->
-{{-- <style>
-    .horizontal-timeline-wrapper {
-        overflow-x: auto;
-        white-space: nowrap;
-        padding: 20px 10px;
-        display: flex;
-        align-items: flex-start;
-        gap: 25px;
-        scroll-behavior: smooth;
-    }
-    .timeline-node {
-        min-width: 320px;
-        max-width: 320px;
-        display: inline-block;
-        vertical-align: top;
-        white-space: normal; /* Allows text to wrap normally inside the card */
-        position: relative;
-    }
-    /* Horizontal connector line linking the cards */
-    .timeline-node:not(:last-child)::after {
-        content: '';
-        position: absolute;
-        top: 25px;
-        left: 100%;
-        width: 25px;
-        height: 4px;
-        background-color: #dee2e6;
-        z-index: 1;
-    }
-    .node-icon-badge {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 15px auto;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        color: #fff;
-        font-size: 1.2rem;
-    }
-</style> --}}
+        .pcc-kpi-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            height: 100%;
+        }
+        .pcc-kpi-top { border-top: 4px solid #2563eb; }
+        .pcc-kpi-green { border-top: 4px solid #10b981; }
+        .pcc-kpi-purple { border-top: 4px solid #6366f1; }
+        .pcc-kpi-amber { border-top: 4px solid #f59e0b; }
 
-<style>
-    .horizontal-timeline-wrapper {
-        background: #f8fafc;
-        padding: 24px;
-        border-radius: 16px;
-    }
-
-    .item-timeline-lane + .item-timeline-lane {
-        border-top: 1px solid #e2e8f0;
-        padding-top: 24px;
-        margin-top: 12px;
-    }
-
-    .item-lane-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 18px;
-    }
-
-    .item-title-area {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .item-title-icon {
-        width: 46px;
-        height: 46px;
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #e0e7ff;
-        color: #4338ca;
-        font-size: 19px;
-    }
-
-    .item-code-badge {
-        background: #e2e8f0;
-        color: #475569;
-        padding: 7px 12px;
-        border-radius: 8px;
-        font-size: 12px;
-        font-weight: 600;
-    }
-
-    .horizontal-scroll-lane {
-        display: flex;
-        flex-wrap: nowrap;
-        align-items: stretch;
-        gap: 24px;
-        overflow-x: auto;
-        padding: 18px 5px 24px;
-        scrollbar-width: thin;
-        scrollbar-color: #cbd5e1 transparent;
-    }
-
-    .timeline-node {
-        width: 275px;
-        min-width: 275px;
-        flex: 0 0 275px;
-        position: relative;
-        padding-top: 17px;
-    }
-
-    .timeline-node::before {
-        content: "";
-        position: absolute;
-        top: 7px;
-        left: 0;
-        right: -24px;
-        height: 2px;
-        background: #cbd5e1;
-    }
-
-    .timeline-node:last-child::before {
-        right: 50%;
-    }
-
-    .node-icon-badge {
-        position: absolute;
-        z-index: 2;
-        top: 0;
-        left: 16px;
-        width: 16px;
-        height: 16px;
-        border: 4px solid #f8fafc;
-        box-sizing: content-box;
-        border-radius: 50%;
-    }
-
-    .node-icon-badge.bg-success {
-        background: #16a34a !important;
-    }
-
-    .node-icon-badge.bg-danger {
-        background: #dc2626 !important;
-    }
-
-    .timeline-modern-card {
-        height: 100%;
-        overflow: hidden;
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        box-shadow: 0 3px 12px rgba(15, 23, 42, .05);
-        transition: transform .2s ease, box-shadow .2s ease;
-    }
-
-    .timeline-modern-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 25px rgba(15, 23, 42, .09);
-    }
-
-    .timeline-card-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        padding: 15px;
-        border-bottom: 1px solid #f1f5f9;
-    }
-
-    .timeline-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 9px;
-        border-radius: 7px;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: .4px;
-    }
-
-    .timeline-status.started {
-        background: #dcfce7;
-        color: #166534;
-    }
-
-    .timeline-status.stopped {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    .timeline-clock {
-        color: #475569;
-        font-size: 12px;
-        font-weight: 700;
-        white-space: nowrap;
-    }
-
-    .timeline-card-body {
-        padding: 15px;
-    }
-
-    .timeline-user-box {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 11px;
-        margin-bottom: 14px;
-        border-radius: 10px;
-        background: #f8fafc;
-        border: 1px solid #f1f5f9;
-    }
-
-    .timeline-user-avatar {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: #e2e8f0;
-        color: #475569;
-    }
-
-    .timeline-user-name {
-        color: #1e293b;
-        font-size: 13px;
-        font-weight: 700;
-        overflow-wrap: anywhere;
-    }
-
-    .timeline-user-id {
-        display: block;
-        margin-top: 3px;
-        color: #94a3b8;
-        font-size: 11px;
-    }
-
-    .timeline-date {
-        color: #64748b;
-        font-size: 12px;
-    }
-
-    .timeline-date strong {
-        color: #334155;
-    }
-
-    .timeline-duration {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-top: 14px;
-        padding: 10px;
-        border-radius: 9px;
-        background: #eef2ff;
-        color: #4338ca;
-        font-size: 12px;
-        font-weight: 600;
-    }
-
-    .timeline-empty {
-        text-align: center;
-        padding: 50px 15px;
-        color: #94a3b8;
-    }
-
-    .timeline-empty i {
-        display: block;
-        font-size: 34px;
-        margin-bottom: 12px;
-    }
-
-    @media (max-width: 576px) {
-        .horizontal-timeline-wrapper {
-            padding: 15px;
+        .pcc-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
         }
 
+        .item-code-link {
+            display: inline-block;
+            background: #eef2ff;
+            color: #2563eb;
+            font-weight: 700;
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px solid #dbeafe;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .item-code-link:hover {
+            background: #2563eb;
+            color: #fff;
+        }
+
+        .live-timer {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: #0f172a;
+        }
+        .live-timer.is-running {
+            color: #059669;
+        }
+
+        .horizontal-scroll-lane {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 16px;
+            overflow-x: auto;
+            padding: 12px 4px;
+        }
         .timeline-node {
-            width: 255px;
-            min-width: 255px;
-            flex-basis: 255px;
+            width: 250px;
+            min-width: 250px;
+            flex: 0 0 250px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px;
         }
-
-        .item-title-area h5 {
-            font-size: 16px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .timeline-modern-card {
-            transition: none;
-        }
-    }
-</style>
-@endcan
+    </style>
 @stop
 
 @section('content')
-<div class="row mr-4">
-    <div class="col-12">
-
-    {{-- clock  --}}
-        <div class="clock-widget">
-            <!-- Live Time -->
-            <div id="live-time" style="font-size: 2rem; font-weight: bold; font-family: monospace;">--:--:--</div>
-            
-            <!-- Live Date -->
-            <div id="live-date" style="color: #666; margin-top: 5px;">Loading...</div>
-        </div>
-    {{-- end clock --}}
-
-
-        <div class="card card-info card-outline mt-4">
-            <div class="card-header border-0">
-                <h3 class="card-title">Dashboard</h3>
-            </div>
-            <div class="card-body">
-                <div class="row">
-
-            <div class="col-lg-3 col-6">
-            <!-- small box -->
-            <div class="small-box bg-info">
-              <div class="inner">
-                {{-- <h3>{{ $totalStart }}</h3> --}}
-                <h3 id="total-start-count">{{ $totalAvailable }}</h3>
-                <p>Available Items </p>
-                
-                {{-- <p>Total Users</p> --}}
-              </div>
-              <div class="icon">
-                <i class="ion ion-bag"></i>
-              </div>
-              <a href="#" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
-            </div>
-          </div>           
-
-          <div class="col-lg-3 col-6">
-            <!-- small box -->
-            <div class="small-box bg-success">
-              <div class="inner">
-                {{-- <h3>{{ $totalStart }}</h3> --}}
-                <h3 id="total-start-count">{{ $totalStart }} </h3><i class=""></i>
-                <p>Total Started </p>
-                
-                {{-- <p>Total Users</p> --}}
-              </div>
-              <div class="icon">
-                <i class="ion ion-bag"></i>
-              </div>
-              <a href="#" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
-            </div>
-          </div>
-
-     <div class="col-lg-3 col-6">
-            <!-- small box -->
-            <div class="small-box bg-danger">
-              <div class="inner">
-                {{-- <h3>{{ $totalStart }}</h3> --}}
-                <h3 id="total-start-count">{{ $totalStop }}</h3>
-                <p>Total Stopped </p>
-                
-                {{-- <p>Total Users</p> --}}
-              </div>
-              <div class="icon">
-                <i class="ion ion-bag"></i>
-              </div>
-              <a href="#" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
-            </div>
-          </div>
-
-          <!-- ./col -->
-        </div>
-        </div>
-
-        </div>
-
-<form action="" method="POST">
-    @csrf
-    
-    <div class="form-group">
-        <label for="select-tag">Select Item:</label>
-        <select id="select-tag" name="tag_id" class="form-control select2 @error('tag_id') is-invalid @enderror" style="width: 100%;">
-            <option value="">-- Choose an option --</option>
-            @foreach($availableItemsForSelect as $list)
-                <option value="{{ $list->item_code }}" {{ old('tag_id') == $list->item_code ? 'selected' : '' }}>
-                    {{ $list->item_code }}
-                </option>
-            @endforeach
-        </select>
-        
-        @error('tag_id')
-            <span class="error invalid-feedback">{{ $message }}</span>
-        @enderror
-    </div>
-</form>
-
-                    <button id="btn_start_time"class="btn btn-secondary btn-success" tabindex="0" aria-controls="UsersTable" type="button" title="New" >
-                <span>
-                    <i class="fas fa-start"></i>
-                    Start
-                </span>
-            </button>
-            <button class="btn btn-secondary btn-warning" tabindex="0" aria-controls="UsersTable" type="button" title="New">
-                <span>
-                    <i class="fas fa"></i>
-                    Pause
-                </span>
-            </button>
-            <button id="btn_stop_time" class="btn btn-secondary btn-danger" tabindex="0" aria-controls="UsersTable" type="button" title="New">
-                <span>
-                    <i class="fas fa"></i>
-                    Stop
-                </span>
-            </button>
-
-
-
-    <div class="row  mr-4">
-    <div class="col-12 mt-4 ">
-        <div class="card card-primary card-outline">
-            <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-solid fa-users"> </i> List of Users</h3>
-            </div>
-              <!-- /.card-header -->
-            <div class="card-body">
-                
-                <br>
-                <div class="row">
-                    <div class="col-md-12">
-                        <table id="UsersTable" class="table table-bordered table-striped table-hover">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>User_id</th>
-                                    <th>Item Code</th>
-                                    <th>Start_time</th>
-                                    <th>Stop_time</th>
-                                    <th>Status</th>
-                                
-                                    <!--<th>Actions</th>-->
-                                    
-                                </tr>
-                            </thead>
-                            <tbody>
-
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>           
-    </div>
-</div> 
-
-{{-- vectical timeline design --}}
-
-<!-- AdminLTE Timeline Container -->
-{{-- <div id="timelineContainer" class="timeline timeline-inverse">
-    @forelse($timeLineList as $row)
-         --}}
-        {{-- 1. DYNAMIC START BLOCK --}}
-        {{-- @if($row->start_time)
-            <div>
-                <i class="fas fa-play bg-success"></i>
-                <div class="timeline-item shadow-sm mb-3">
-                    <span class="time text-muted">
-                        <i class="far fa-clock"></i> 
-                        {{ \Carbon\Carbon::parse($row->start_time)->format('h:i A') }}
-                    </span>
-                    <h3 class="timeline-header font-weight-bold border-0">
-                        <span class="badge badge-primary mr-2">Code: {{ $row->item_code }}</span> 
-                        <strong>{{ $row->item_name ?? 'Unknown Item' }}</strong> 
-                        <span class="text-success ml-2">Started</span>
-                    </h3>
-                    <div class="timeline-body pt-1 text-muted small">
-                        Tracking cycle initialized on <strong>{{ \Carbon\Carbon::parse($row->start_time)->format('M d, Y') }}</strong>
-                    </div>
-                </div>
-            </div>
-        @endif --}}
-
-        {{-- 2. DYNAMIC STOP BLOCK --}}
-        {{-- @if($row->stop_time)
-            <div>
-                <i class="fas fa-stop bg-danger"></i>
-                <div class="timeline-item shadow-sm mb-3">
-                    <span class="time text-muted">
-                        <i class="far fa-clock"></i> 
-                        {{ \Carbon\Carbon::parse($row->stop_time)->format('h:i A') }}
-                    </span>
-                    <h3 class="timeline-header font-weight-bold border-0">
-                        <span class="badge badge-primary mr-2">Code: {{ $row->item_code }}</span> 
-                        <strong>{{ $row->item_name ?? 'Unknown Item' }}</strong> 
-                        <span class="text-danger ml-2">Stopped</span>
-                    </h3>
-                    <div class="timeline-body pt-1 text-muted small">
-                        Process completed on <strong>{{ \Carbon\Carbon::parse($row->stop_time)->format('M d, Y') }}</strong>
-                        @if($row->start_time)
-                            <span class="badge badge-secondary ml-2 py-1 px-2 font-weight-normal">
-                                <i class="fas fa-hourglass-half mr-1"></i>
-                                Duration: {{ \Carbon\Carbon::parse($row->start_time)->diffForHumans(\Carbon\Carbon::parse($row->stop_time), true) }}
-                            </span>
-                        @endif
-                    </div>
-                </div>
-            </div> --}}
-        {{-- @endif
-
-    @empty
-        <div class="text-center p-4 text-muted">
-            <i class="fas fa-history fa-2x mb-2 text-gray"></i>
-            <p class="m-0">No continuous timeline records found.</p>
-        </div>
-    @endforelse --}}
-
-    <!-- Final endpoint marker -->
-    {{-- <div>
-        <i class="fas fa-clock bg-gray text-white"></i>
-    </div>
-</div> --}}
-
-{{-- <div class="horizontal-timeline-wrapper card-body border-top">
-
-    @php
-        $groupedTimeline = collect($timeLineList)->groupBy('item_code');
-    @endphp
-
-    @forelse($groupedTimeline as $itemCode => $events)
-
-        @php
-            $firstRow = $events->first();
-        @endphp
-
-        <div class="item-timeline-lane w-100"> --}}
-
-            {{-- ITEM HEADER --}}
-            {{-- <div class="item-lane-header">
-
-                <div class="item-title-area">
-                    <div class="item-title-icon">
-                        <i class="fas fa-box-open"></i>
-                    </div>
-
-                    <div>
-                        <h5 class="font-weight-bold text-dark mb-1">
-                            {{ $firstRow->item_name ?? 'Unknown Item' }}
-                        </h5>
-
-                        <small class="text-muted">
-                            Activity timeline
-                        </small>
-                    </div>
-                </div>
-
-                <span class="item-code-badge">
-                    <i class="fas fa-hashtag mr-1"></i>
-                    {{ $itemCode ?? 'N/A' }}
-                </span>
-
-            </div> --}}
-
-            {{-- HORIZONTAL TIMELINE --}}
-            {{-- <div class="horizontal-scroll-lane">
-
-                @foreach($events as $row) --}}
-
-                    {{-- START EVENT --}}
-                    {{-- @if($row->start_time)
-
-                        <div class="timeline-node">
-
-                            <div class="node-icon-badge bg-success"></div>
-
-                            <div class="timeline-modern-card">
-
-                                <div class="timeline-card-header">
-
-                                    <span class="timeline-status started">
-                                        <i class="fas fa-play-circle"></i>
-                                        STARTED
-                                    </span>
-
-                                    <span class="timeline-clock">
-                                        <i class="far fa-clock mr-1"></i>
-                                        {{ \Carbon\Carbon::parse($row->start_time)->format('h:i A') }}
-                                    </span>
-
-                                </div>
-
-                                <div class="timeline-card-body">
-
-                                    <div class="timeline-user-box">
-                                        <div class="timeline-user-avatar">
-                                            <i class="fas fa-user"></i>
-                                        </div>
-
-                                        <div>
-                                            <div class="timeline-user-name">
-                                                {{ $row->user_name ?? 'Unknown User' }}
-                                            </div>
-
-                                            <span class="timeline-user-id">
-                                                User ID: {{ $row->user_id ?? 'N/A' }}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div class="timeline-date">
-                                        <i class="far fa-calendar-alt mr-1"></i>
-                                        Date:
-                                        <strong>
-                                            {{ \Carbon\Carbon::parse($row->start_time)->format('M d, Y') }}
-                                        </strong>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
-
-                    @endif --}}
-
-                    {{-- STOP EVENT --}}
-                    {{-- @if($row->stop_time)
-
-                        <div class="timeline-node">
-
-                            <div class="node-icon-badge bg-danger"></div>
-
-                            <div class="timeline-modern-card">
-
-                                <div class="timeline-card-header">
-
-                                    <span class="timeline-status stopped">
-                                        <i class="fas fa-stop-circle"></i>
-                                        STOPPED
-                                    </span>
-
-                                    <span class="timeline-clock">
-                                        <i class="far fa-clock mr-1"></i>
-                                        {{ \Carbon\Carbon::parse($row->stop_time)->format('h:i A') }}
-                                    </span>
-
-                                </div>
-
-                                <div class="timeline-card-body">
-
-                                    <div class="timeline-user-box">
-                                        <div class="timeline-user-avatar">
-                                            <i class="fas fa-user"></i>
-                                        </div>
-
-                                        <div>
-                                            <div class="timeline-user-name">
-                                                {{ $row->user_name ?? 'Unknown User' }}
-                                            </div>
-
-                                            <span class="timeline-user-id">
-                                                User ID: {{ $row->user_id ?? 'N/A' }}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div class="timeline-date">
-                                        <i class="far fa-calendar-alt mr-1"></i>
-                                        Date:
-                                        <strong>
-                                            {{ \Carbon\Carbon::parse($row->stop_time)->format('M d, Y') }}
-                                        </strong>
-                                    </div>
-
-                                    @if($row->start_time)
-                                        <div class="timeline-duration">
-                                            <i class="fas fa-hourglass-half"></i>
-
-                                            <span>
-                                                Duration:
-                                                {{ \Carbon\Carbon::parse($row->start_time)->diffForHumans(
-                                                    \Carbon\Carbon::parse($row->stop_time),
-                                                    true
-                                                ) }}
-                                            </span>
-                                        </div>
-                                    @endif
-
-                                </div>
-                            </div>
-                        </div>
-
-                    @endif
-
-                @endforeach
-
-            </div>
-        </div>
-
-    @empty
-
-        <div class="timeline-empty w-100">
-            <i class="fas fa-history"></i>
-
-            <h6 class="font-weight-bold text-secondary">
-                No timeline activity yet
-            </h6>
-
-            <p class="small mb-0">
-                Activity records will appear here when available.
-            </p>
-        </div>
-
-    @endforelse
-
-</div> --}}
-
-<!-- Modern Tracking Grid Wrapper --> 
-<div class="timeline-tracking-grid d-flex flex-column gap-5 p-4" style="background: #f8fafc; font-family: system-ui, -apple-system, sans-serif;">
-    @php $currentGroupCode = null; @endphp
-
-    @forelse($timeLineList as $row)
-        {{-- Every unique item code drops down neatly to its own full width row line --}}
-        @if($currentGroupCode !== $row->item_code)
-            @if(!$loop->first)
-                        </div> <!-- End horizontal scroll step track container -->
-                    </div> <!-- End lane right node container track row -->
-                </div> <!-- End global item tracking block wrapper line -->
-            @endif
-
-            {{-- 1. CLEAN MODERN BLOCK ROW COMPONENT CONTAINER --}}
-            <div class="asset-tracking-row-block bg-white rounded-2xl p-4 shadow-sm border border-slate-100 w-100 d-block mb-4" style="border-radius: 16px;">
-                
-                <!-- Minimal Row Header Title Line Layout -->
-                <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom border-slate-100 w-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-xl d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #eff6ff; color: #2563eb; border-radius: 12px;">
-                            <i class="fas fa-cube" style="font-size: 16px;"></i>
-                        </div>
-                        <div>
-                            <h5 class="m-0 font-weight-bold tracking-tight text-slate-900" style="font-size: 16px; color: #0f172a;">
-                                {{ $row->item_name ?? 'Item Tracking Log' }}
-                            </h5>
-                            <span class="text-slate-400 font-weight-medium" style="font-size: 12px; color: #64748b;">Code Reference: {{ $row->item_code }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Horizontal Process Flow Stream -->
-                <div class="item-process-lane-track w-100">
-                    <div class="horizontal-step-track d-flex flex-nowrap overflow-auto pb-2 pt-3 align-items-start" style="position: relative; gap: 40px;">
-                        
-                        <!-- Minimal background connect rail line -->
-                        <div class="process-rail-line" style="position: absolute; top: 18px; left: 24px; right: 24px; height: 2px; background: #e2e8f0; z-index: 1;"></div>
-            
-            @php $currentGroupCode = $row->item_code; @endphp
-        @endif
-
-        {{-- 2. MINIMALIST PLAY / START EVENT NODE --}}
-        @if($row->start_time)
-            <div class="process-node-card flex-shrink-0 text-left" style="width: 240px; position: relative; z-index: 2;">
-                <!-- Modern Interactive Mini Circle Node Pin -->
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" 
-                         style="width: 36px; height: 36px; background: #bbf7d0; color: #15803d; border: 4px solid #fff;">
-                        <i class="fas fa-play" style="font-size: 10px;"></i>
-                    </div>
-                    <div>
-                        <span class="badge font-weight-bold px-2 py-0.5" style="background: #f0fdf4; color: #16a34a; font-size: 11px; border-radius: 6px;">STARTED</span>
-                    </div>
-                </div>
-
-                <!-- Translucent Modern Data Card Capsule -->
-                <div class="p-3 border border-slate-100 shadow-sm transition-all" style="background: #fafafa; border-radius: 12px;">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <small class="text-slate-500 font-weight-semibold" style="font-size: 11px; color: #64748b;"><i class="far fa-clock mr-1"></i> {{ \Carbon\Carbon::parse($row->start_time)->format('h:i A') }}</small>
-                        <small class="text-slate-400" style="font-size: 11px; color: #94a3b8;">{{ \Carbon\Carbon::parse($row->start_time)->format('M d, Y') }}</small>
-                    </div>
-                    
-                    <div class="bg-white p-2 rounded border border-slate-100 d-flex align-items-center shadow-2xs" style="border-radius: 8px;">
-                        <div class="bg-slate-50 text-slate-400 rounded p-1 mr-2 d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; border-radius: 6px;">
-                            <i class="fas fa-user-check" style="font-size: 11px;"></i>
-                        </div>
-                        <div style="line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            <span class="d-block font-weight-bold text-slate-800" style="font-size: 12px; color: #334155;">{{ $row->user_name ?? 'System' }}</span>
-                            <span class="text-slate-400 font-weight-medium" style="font-size: 10px; color: #94a3b8;">ID: {{ $row->user_id }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
-
-        {{-- 3. MINIMALIST STOP / PAUSE EVENT NODE --}}
-        @if($row->stop_time)
-            <div class="process-node-card flex-shrink-0 text-left" style="width: 240px; position: relative; z-index: 2;">
-                <!-- Modern Interactive Mini Circle Node Pin -->
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" 
-                         style="width: 36px; height: 36px; background: #fecaca; color: #b91c1c; border: 4px solid #fff;">
-                        <i class="fas fa-stop" style="font-size: 10px;"></i>
-                    </div>
-                    <div>
-                        <span class="badge font-weight-bold px-2 py-0.5" style="background: #fef2f2; color: #dc2626; font-size: 11px; border-radius: 6px;">STOPPED</span>
-                    </div>
-                </div>
-
-                <!-- Translucent Modern Data Card Capsule -->
-                <div class="p-3 border border-slate-100 shadow-sm transition-all" style="background: #fafafa; border-radius: 12px;">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <small class="text-slate-500 font-weight-semibold" style="font-size: 11px; color: #64748b;"><i class="far fa-clock mr-1"></i> {{ \Carbon\Carbon::parse($row->stop_time)->format('h:i A') }}</small>
-                        <small class="text-slate-400" style="font-size: 11px; color: #94a3b8;">{{ \Carbon\Carbon::parse($row->stop_time)->format('M d, Y') }}</small>
-                    </div>
-                    
-                    <div class="bg-white p-2 rounded border border-slate-100 d-flex align-items-center shadow-2xs mb-2" style="border-radius: 8px;">
-                        <div class="bg-slate-50 text-slate-400 rounded p-1 mr-2 d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; border-radius: 6px;">
-                            <i class="fas fa-user-check" style="font-size: 11px;"></i>
-                        </div>
-                        <div style="line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            <span class="d-block font-weight-bold text-slate-800" style="font-size: 12px; color: #334155;">{{ $row->user_name ?? 'System' }}</span>
-                            <span class="text-slate-400 font-weight-medium" style="font-size: 10px; color: #94a3b8;">ID: {{ $row->user_id }}</span>
-                        </div>
-                    </div>
-
-                    @if($row->start_time)
-                        <div class="d-flex align-items-center justify-content-between px-1 py-1 rounded" style="background: #f1f5f9;">
-                            <span class="text-uppercase tracking-wider font-weight-bold text-slate-400" style="font-size: 9px; color: #64748b;">Duration Tracked</span>
-                            <span class="font-weight-bold text-slate-700" style="font-size: 11px; color: #334155;">
-                                {{ \Carbon\Carbon::parse($row->start_time)->diffForHumans(\Carbon\Carbon::parse($row->stop_time), true) }}
-                            </span>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        @endif
-
-        {{-- Tie together all row markup layout segments at loop termination --}}
-        @if($loop->last)
-                    </div> <!-- End horizontal step track container -->
-                </div> <!-- End lane right node container track row -->
-            </div> <!-- End global item tracking block wrapper line -->
-        @endif
-
-    @empty
-        <div class="w-100 text-center p-5 bg-white border rounded-2xl shadow-xs" style="border-radius: 16px;">
-            <div class="text-slate-300 mb-3"><i class="fas fa-inbox fa-2x" style="color: #cbd5e1;"></i></div>
-            <p class="m-0 font-weight-bold text-slate-500" style="color: #64748b;">No horizontal timeline activity metrics captured.</p>
-        </div>
-    @endforelse
-</div>
-
-
-{{-- ------------------------------------------ --}}
-
-<!-- Modern Circular Timeline Track Grid --> 
-<div class="timeline-tracking-grid d-flex flex-column gap-5 p-4" style="background: #f8fafc; font-family: system-ui, -apple-system, sans-serif;">
-    @php $currentGroupCode = null; @endphp
-
-    @forelse($timeLineList as $row)
-        {{-- Every unique item code drops down neatly to its own full width row lane --}}
-        @if($currentGroupCode !== $row->item_code)
-            @if(!$loop->first)
-                        </div> <!-- End horizontal scroll track -->
-                    </div> <!-- End lane container -->
-                </div> <!-- End global item tracking block -->
-            @endif
-
-            {{-- 1. STREAMLINED ROW CONTAINER --}}
-            <div class="asset-tracking-row-block bg-white p-4 shadow-sm border border-slate-100 w-100 d-block mb-5" style="border-radius: 24px;">
-                
-                <!-- Modern Row Header Title Layout -->
-                <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom border-slate-100 w-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="d-flex align-items-center justify-content-center shadow-xs" style="width: 54px; height: 54px; background: #f1f5f9; color: #475569; border-radius: 50%;">
-                            <i class="fas fa-layer-group" style="font-size: 22px;"></i>
-                        </div>
-                        <div>
-                            <!-- Increased Main Title to h4 and font-size: 20px -->
-                            <h4 class="m-0 font-weight-bold tracking-tight" style="font-size: 20px; color: #0f172a; letter-spacing: -0.3px;">
-                                {{ $row->item_name ?? 'Item Tracking Log' }}
-                            </h4>
-                            <!-- Increased Reference Subtitle to font-size: 14px -->
-                            <span class="font-weight-medium" style="font-size: 14px; color: #64748b;">Identifier: <strong class="text-primary">{{ $row->item_code }}</strong></span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Horizontal Flow Lane Track -->
-                <div class="item-process-lane-track w-100">
-                    <div class="horizontal-step-track d-flex flex-nowrap overflow-auto pb-4 pt-4 align-items-start" style="position: relative; gap: 56px;">
-                        
-                        <!-- Smooth underlying tracking connection rail line (adjusted top alignment for larger circles) -->
-                        <div class="process-rail-line" style="position: absolute; top: 80px; left: 60px; right: 60px; height: 4px; background: #e2e8f0; z-index: 1; border-radius: 10px;"></div>
-            
-            @php $currentGroupCode = $row->item_code; @endphp
-        @endif
-
-        {{-- 2. ULTRA-MODERN CIRCULAR START EVENT NODE --}}
-        @if($row->start_time)
-            <div class="process-node-card flex-shrink-0 text-center" style="width: 170px; position: relative; z-index: 2;">
-                <!-- Main Concentric Status Circle Ring Container (Scaled up to 120px) -->
-                <div class="d-flex justify-content-center mb-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow" 
-                         style="width: 120px; height: 120px; background: #f0fdf4; border: 4px solid #fff; transition: transform 0.2s ease;">
-                        <div class="rounded-circle d-flex flex-column align-items-center justify-content-center text-success" 
-                             style="width: 100px; height: 100px; background: #ffffff; border: 2px dashed #bbf7d0;">
-                            <i class="fas fa-play mb-1" style="font-size: 14px;"></i>
-                            <!-- Increased Badge text inside circle to font-size: 12px -->
-                            <span class="font-weight-bold tracking-wider" style="font-size: 12px; letter-spacing: 0.5px;">START</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Circular Meta Information Block Details -->
-                <div class="text-center px-1">
-                    <!-- Increased Time font to font-size: 16px -->
-                    <div class="font-weight-bold text-slate-800 mb-1" style="font-size: 16px; color: #1e293b;">{{ \Carbon\Carbon::parse($row->start_time)->format('h:i A') }}</div>
-                    <!-- Increased Date font to font-size: 13px -->
-                    <div class="text-slate-400 mb-2 font-weight-medium" style="font-size: 13px; color: #94a3b8;">{{ \Carbon\Carbon::parse($row->start_time)->format('M d, Y') }}</div>
-                    
-                    <!-- Increased User capsule sizing and font-size: 13px -->
-                    <div class="inline-flex align-items-center bg-light px-3 py-2 border text-truncate w-100" style="border-radius: 20px; font-size: 13px; background: #f8fafc;" title="{{ $row->user_name ?? 'System' }}">
-                        <i class="fas fa-user-circle text-muted mr-1" style="font-size: 14px;"></i>
-                        <span class="text-slate-600 font-weight-bold text-truncate d-inline-block" style="max-width: 110px;">{{ $row->user_name ?? 'System' }}</span>
-                    </div>
-                </div>
-            </div>
-        @endif
-
-        {{-- 3. ULTRA-MODERN CIRCULAR STOP EVENT NODE --}}
-        @if($row->stop_time)
-            <div class="process-node-card flex-shrink-0 text-center" style="width: 170px; position: relative; z-index: 2;">
-                <!-- Main Concentric Status Circle Ring Container (Scaled up to 120px) -->
-                <div class="d-flex justify-content-center mb-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow" 
-                         style="width: 120px; height: 120px; background: #fef2f2; border: 4px solid #fff; transition: transform 0.2s ease;">
-                        <div class="rounded-circle d-flex flex-column align-items-center justify-content-center text-danger" 
-                             style="width: 100px; height: 100px; background: #ffffff; border: 2px dashed #fecaca;">
-                            <i class="fas fa-stop mb-1" style="font-size: 14px;"></i>
-                            <!-- Increased Badge text inside circle to font-size: 12px -->
-                            <span class="font-weight-bold tracking-wider" style="font-size: 12px; letter-spacing: 0.5px;">STOP</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Circular Meta Information Block Details -->
-                <div class="text-center px-1">
-                    <!-- Increased Time font to font-size: 16px -->
-                    <div class="font-weight-bold text-slate-800 mb-1" style="font-size: 16px; color: #1e293b;">{{ \Carbon\Carbon::parse($row->stop_time)->format('h:i A') }}</div>
-                    <!-- Increased Date font to font-size: 13px -->
-                    <div class="text-slate-400 mb-2 font-weight-medium" style="font-size: 13px; color: #94a3b8;">{{ \Carbon\Carbon::parse($row->stop_time)->format('M d, Y') }}</div>
-                    
-                    <!-- Duration Badge Bubble Pill (Increased padding and font-size: 12px) -->
-                    @if($row->start_time)
-                        <div class="mb-2">
-                            <span class="badge text-white font-weight-bold px-3 py-1" style="background: #475569; font-size: 12px; border-radius: 12px;">
-                                <i class="fas fa-hourglass-half mr-1"></i>{{ \Carbon\Carbon::parse($row->start_time)->diffForHumans(\Carbon\Carbon::parse($row->stop_time), true) }}
-                            </span>
-                        </div>
-                    @endif
-
-                    <!-- Increased User capsule sizing and font-size: 13px -->
-                    <div class="inline-flex align-items-center bg-light px-3 py-2 border text-truncate w-100" style="border-radius: 20px; font-size: 13px; background: #f8fafc;" title="{{ $row->user_name ?? 'System' }}">
-                        <i class="fas fa-user-circle text-muted mr-1" style="font-size: 14px;"></i>
-                        <span class="text-slate-600 font-weight-bold text-truncate d-inline-block" style="max-width: 110px;">{{ $row->user_name ?? 'System' }}</span>
-                    </div>
-                </div>
-            </div>
-        @endif
-
-        {{-- Final closure tags structure generation validation check --}}
-        @if($loop->last)
-                    </div> <!-- End horizontal scroll track -->
-                </div> <!-- End lane container -->
-            </div> <!-- End global item tracking block -->
-        @endif
-
-    @empty
-        <div class="w-100 text-center p-5 bg-white border shadow-xs" style="border-radius: 24px;">
-            <div class="text-slate-300 mb-2"><i class="fas fa-circle-notch fa-spin fa-2x" style="color: #cbd5e1;"></i></div>
-            <p class="m-0 font-weight-bold text-slate-500" style="color: #64748b; font-size: 16px;">No horizontal timeline activity metrics captured.</p>
-        </div>
-    @endforelse
-</div>
-<!-- Modern Circular Timeline Track Grid --> 
-<div class="timeline-tracking-grid d-flex flex-column gap-5 p-4" style="background: #f8fafc; font-family: system-ui, -apple-system, sans-serif;">
-    @php $currentGroupCode = null; @endphp
-
-    @forelse($timeLineList as $row)
-        {{-- Every unique item code drops down neatly to its own full width row lane --}}
-        @if($currentGroupCode !== $row->item_code)
-            @if(!$loop->first)
-                        </div> <!-- End horizontal scroll track -->
-                    </div> <!-- End lane container -->
-                </div> <!-- End global item tracking block -->
-            @endif
-
-            {{-- 1. STREAMLINED ROW CONTAINER --}}
-            <div class="asset-tracking-row-block bg-white p-4 shadow-sm border border-slate-100 w-100 d-block mb-5" style="border-radius: 24px;">
-                
-                <!-- Modern Row Header Title Layout -->
-                <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom border-slate-100 w-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="d-flex align-items-center justify-content-center shadow-xs" style="width: 54px; height: 54px; background: #f1f5f9; color: #475569; border-radius: 50%;">
-                            <i class="fas fa-layer-group" style="font-size: 22px;"></i>
-                        </div>
-                        <div>
-                            <!-- Increased Main Title to h4 and font-size: 20px -->
-                            <h4 class="m-0 font-weight-bold tracking-tight" style="font-size: 20px; color: #0f172a; letter-spacing: -0.3px;">
-                                {{ $row->item_name ?? 'Item Tracking Log' }}
-                            </h4>
-                            <!-- Increased Reference Subtitle to font-size: 14px -->
-                            <span class="font-weight-medium" style="font-size: 14px; color: #64748b;">Identifier: <strong class="text-primary">{{ $row->item_code }}</strong></span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Horizontal Flow Lane Track -->
-                <div class="item-process-lane-track w-100">
-                    <div class="horizontal-step-track d-flex flex-nowrap overflow-auto pb-4 pt-4 align-items-start" style="position: relative; gap: 56px;">
-                        
-                        <!-- Smooth underlying tracking connection rail line (adjusted top alignment for larger circles) -->
-                        <div class="process-rail-line" style="position: absolute; top: 80px; left: 60px; right: 60px; height: 4px; background: #e2e8f0; z-index: 1; border-radius: 10px;"></div>
-            
-            @php $currentGroupCode = $row->item_code; @endphp
-        @endif
-
-        {{-- 2. ULTRA-MODERN CIRCULAR START EVENT NODE --}}
-        @if($row->start_time)
-            <div class="process-node-card flex-shrink-0 text-center" style="width: 170px; position: relative; z-index: 2;">
-                <!-- Main Concentric Status Circle Ring Container (Scaled up to 120px) -->
-                <div class="d-flex justify-content-center mb-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow" 
-                         style="width: 120px; height: 120px; background: #f0fdf4; border: 4px solid #fff; transition: transform 0.2s ease;">
-                        <div class="rounded-circle d-flex flex-column align-items-center justify-content-center text-success" 
-                             style="width: 100px; height: 100px; background: #ffffff; border: 2px dashed #bbf7d0;">
-                            <i class="fas fa-play mb-1" style="font-size: 14px;"></i>
-                            <!-- Increased Badge text inside circle to font-size: 12px -->
-                            <span class="font-weight-bold tracking-wider" style="font-size: 12px; letter-spacing: 0.5px;">START</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Circular Meta Information Block Details -->
-                <div class="text-center px-1">
-                    <!-- Increased Time font to font-size: 16px -->
-                    <div class="font-weight-bold text-slate-800 mb-1" style="font-size: 16px; color: #1e293b;">{{ \Carbon\Carbon::parse($row->start_time)->format('h:i A') }}</div>
-                    <!-- Increased Date font to font-size: 13px -->
-                    <div class="text-slate-400 mb-2 font-weight-medium" style="font-size: 13px; color: #94a3b8;">{{ \Carbon\Carbon::parse($row->start_time)->format('M d, Y') }}</div>
-                    
-                    <!-- Increased User capsule sizing and font-size: 13px -->
-                    <div class="inline-flex align-items-center bg-light px-3 py-2 border text-truncate w-100" style="border-radius: 20px; font-size: 13px; background: #f8fafc;" title="{{ $row->user_name ?? 'System' }}">
-                        <i class="fas fa-user-circle text-muted mr-1" style="font-size: 14px;"></i>
-                        <span class="text-slate-600 font-weight-bold text-truncate d-inline-block" style="max-width: 110px;">{{ $row->user_name ?? 'System' }}</span>
-                    </div>
-                </div>
-            </div>
-        @endif
-
-        {{-- 3. ULTRA-MODERN CIRCULAR STOP EVENT NODE --}}
-        @if($row->stop_time)
-            <div class="process-node-card flex-shrink-0 text-center" style="width: 170px; position: relative; z-index: 2;">
-                <!-- Main Concentric Status Circle Ring Container (Scaled up to 120px) -->
-                <div class="d-flex justify-content-center mb-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow" 
-                         style="width: 120px; height: 120px; background: #fef2f2; border: 4px solid #fff; transition: transform 0.2s ease;">
-                        <div class="rounded-circle d-flex flex-column align-items-center justify-content-center text-danger" 
-                             style="width: 100px; height: 100px; background: #ffffff; border: 2px dashed #fecaca;">
-                            <i class="fas fa-stop mb-1" style="font-size: 14px;"></i>
-                            <!-- Increased Badge text inside circle to font-size: 12px -->
-                            <span class="font-weight-bold tracking-wider" style="font-size: 12px; letter-spacing: 0.5px;">STOP</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Circular Meta Information Block Details -->
-                <div class="text-center px-1">
-                    <!-- Increased Time font to font-size: 16px -->
-                    <div class="font-weight-bold text-slate-800 mb-1" style="font-size: 16px; color: #1e293b;">{{ \Carbon\Carbon::parse($row->stop_time)->format('h:i A') }}</div>
-                    <!-- Increased Date font to font-size: 13px -->
-                    <div class="text-slate-400 mb-2 font-weight-medium" style="font-size: 13px; color: #94a3b8;">{{ \Carbon\Carbon::parse($row->stop_time)->format('M d, Y') }}</div>
-                    
-                    <!-- Duration Badge Bubble Pill (Increased padding and font-size: 12px) -->
-                    @if($row->start_time)
-                        <div class="mb-2">
-                            <span class="badge text-white font-weight-bold px-3 py-1" style="background: #475569; font-size: 12px; border-radius: 12px;">
-                                <i class="fas fa-hourglass-half mr-1"></i>{{ \Carbon\Carbon::parse($row->start_time)->diffForHumans(\Carbon\Carbon::parse($row->stop_time), true) }}
-                            </span>
-                        </div>
-                    @endif
-
-                    <!-- Increased User capsule sizing and font-size: 13px -->
-                    <div class="inline-flex align-items-center bg-light px-3 py-2 border text-truncate w-100" style="border-radius: 20px; font-size: 13px; background: #f8fafc;" title="{{ $row->user_name ?? 'System' }}">
-                        <i class="fas fa-user-circle text-muted mr-1" style="font-size: 14px;"></i>
-                        <span class="text-slate-600 font-weight-bold text-truncate d-inline-block" style="max-width: 110px;">{{ $row->user_name ?? 'System' }}</span>
-                    </div>
-                </div>
-            </div>
-        @endif
-
-        {{-- Final closure tags structure generation validation check --}}
-        @if($loop->last)
-                    </div> <!-- End horizontal scroll track -->
-                </div> <!-- End lane container -->
-            </div> <!-- End global item tracking block -->
-        @endif
-
-    @empty
-        <div class="w-100 text-center p-5 bg-white border shadow-xs" style="border-radius: 24px;">
-            <div class="text-slate-300 mb-2"><i class="fas fa-circle-notch fa-spin fa-2x" style="color: #cbd5e1;"></i></div>
-            <p class="m-0 font-weight-bold text-slate-500" style="color: #64748b; font-size: 16px;">No horizontal timeline activity metrics captured.</p>
-        </div>
-    @endforelse
-</div>
-
-{{-- horizontal timeline Design --}}
-
-{{-- <div class="row mr-4">
-    <div class="col-12 mt-4">
-        <div class="card card-primary card-outline">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="card-title">
-                    <i class="fas fa-stream mr-1"></i> Item Activity Timelines
-                </h3>
+<div class="container-fluid pb-4">
+
+    {{-- Top KPI Cards --}}
+    <div class="row mb-3">
+        <div class="col-xl-3 col-md-6 col-12 mb-3 mb-xl-0">
+            <div class="pcc-kpi-card pcc-kpi-top d-flex justify-content-between align-items-start">
                 <div>
-                    <a href="{{ route('users.create') }}" class="btn btn-success btn-sm">
-                        <i class="fas fa-plus"></i> Add User
-                    </a>
-                </div>
-            </div>
-            
-            <div class="card-body">
-                <!-- Hidden DataTables instance for AJAX server-side fetching -->
-                <table id="UsersTable" class="d-none">
-                    <thead><tr><th>Data</th></tr></thead>
-                </table>
-
-                <!-- Main container for Item Cards -->
-                <div id="itemTimelinesContainer">
-                    <div class="text-center p-4 text-muted">
-                        <i class="fas fa-spinner fa-spin fa-2x"></i>
-                        <p class="mt-2">Loading item timelines...</p>
+                    <div class="text-uppercase font-weight-bold text-muted" style="font-size: 0.72rem;">
+                        In Progress Now
                     </div>
+                    <div class="d-flex align-items-center mt-2" style="gap: 8px;">
+                        <h3 class="m-0 font-weight-bold" id="kpi-in-progress">0</h3>
+                        <span class="badge badge-success" style="border-radius: 999px;">
+                            <i class="fas fa-circle mr-1" style="font-size: .55rem;"></i>Live
+                        </span>
+                    </div>
+                    <small class="text-muted d-block mt-1">Active timers running</small>
+                </div>
+                <div class="rounded d-flex align-items-center justify-content-center text-primary"
+                     style="width: 40px; height: 40px; background: #eff6ff;">
+                    <i class="fas fa-stopwatch"></i>
                 </div>
             </div>
-        </div>          
-    </div>
-</div> --}}
+        </div>
 
-    </div>
-</div> 
+        <div class="col-xl-3 col-md-6 col-12 mb-3 mb-xl-0">
+            <div class="pcc-kpi-card pcc-kpi-green d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-uppercase font-weight-bold text-muted" style="font-size: 0.72rem;">
+                        Artists Working
+                    </div>
+                    <div class="d-flex align-items-baseline mt-2" style="gap: 6px;">
+                        <h3 class="m-0 font-weight-bold" id="kpi-artists-working">0</h3>
+                        <span class="text-muted" id="kpi-artists-total">/ 0 total</span>
+                    </div>
+                    <small class="text-muted d-block mt-1">Active sessions today</small>
+                </div>
+                <div class="rounded d-flex align-items-center justify-content-center text-success"
+                     style="width: 40px; height: 40px; background: #ecfdf5;">
+                    <i class="fas fa-palette"></i>
+                </div>
+            </div>
+        </div>
 
+        <div class="col-xl-3 col-md-6 col-12 mb-3 mb-md-0">
+            <div class="pcc-kpi-card pcc-kpi-purple d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-uppercase font-weight-bold text-muted" style="font-size: 0.72rem;">
+                        Files Opened / Sent
+                    </div>
+                    <div class="d-flex align-items-center mt-2" style="gap: 8px;">
+                        <h3 class="m-0 font-weight-bold" id="kpi-open-files">{{ $totalOpenFile ?? 0 }}</h3>
+                        <span class="badge badge-light text-primary border" style="border-radius: 999px;">
+                            Sent: <span id="kpi-sent-files">{{ $totalSentFileLink ?? 0 }}</span>
+                        </span>
+                    </div>
+                    <small class="text-muted d-block mt-1">AO file link tracking</small>
+                </div>
+                <div class="rounded d-flex align-items-center justify-content-center"
+                     style="width: 40px; height: 40px; background: #eef2ff; color: #4f46e5;">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 col-12">
+            <div class="pcc-kpi-card pcc-kpi-amber d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-uppercase font-weight-bold text-muted" style="font-size: 0.72rem;">
+                        Queue / Paused
+                    </div>
+                    <div class="d-flex align-items-center mt-2" style="gap: 8px;">
+                        <h3 class="m-0 font-weight-bold" id="kpi-queue-paused">0</h3>
+                        <span class="badge badge-warning" style="border-radius: 999px;">
+                            Stops: <span id="kpi-total-stops">{{ $totalStop ?? 0 }}</span>
+                        </span>
+                    </div>
+                    <small class="text-muted d-block mt-1" id="kpi-queue-breakdown">0 unassigned, 0 paused</small>
+                </div>
+                <div class="rounded d-flex align-items-center justify-content-center text-warning"
+                     style="width: 40px; height: 40px; background: #fffbeb;">
+                    <i class="fas fa-inbox"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Live Queue & Artist Workload --}}
+    <div class="row">
+        <div class="col-xl-8 col-lg-12 mb-4">
+            <div class="pcc-card p-3 p-md-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap: 8px;">
+                    <h5 class="m-0 font-weight-bold text-dark">
+                        <i class="fas fa-list-ul text-primary mr-2"></i>
+                        Live Artwork Queue &amp; Artist Sessions
+                    </h5>
+                    <small class="text-muted">Click an <strong>Item Code</strong> to inspect time share</small>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle mb-0" id="liveArtworkQueueTable">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Item Code</th>
+                                <th>Artwork / Client</th>
+                                <th>Artist &amp; Companions</th>
+                                <th>Artwork Status</th>
+                                <th>Status</th>
+                                <th>Tracked Time</th>
+                                <th class="text-right">Quick Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liveArtworkQueueBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4 col-lg-12 mb-4">
+            <div class="pcc-card p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="m-0 font-weight-bold text-dark">
+                        <i class="fas fa-users text-primary mr-2"></i>
+                        Artist Workload Today
+                    </h5>
+                    <small class="text-muted">Target: 8.0 hrs</small>
+                </div>
+                <div id="artistWorkloadList"></div>
+            </div>
+        </div>
+    </div>
+
+    @include('partials.modal.item_search')
+</div>
+
+{{-- Time Share Modal --}}
+<div class="modal fade" id="itemTimelineModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold" id="itemTimelineModalTitle">Artist Time Share</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="horizontal-scroll-lane" id="itemTimelineNodes"></div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('js')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <script>
-    $(document).ready(function () {
-        
-        // ---------------------------------------------------------
-        // SWEETALERT SUCCESS TOAST
-        // ---------------------------------------------------------
-        var Toast = Swal.mixin({
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 5000
-        });
+$(document).ready(function () {
+    let queueItems = @json($queueItems ?? []);
+    let artistWorkloads = @json($artistWorkloads ?? []);
 
-        @if (\Session::has('success'))
-            Toast.fire({
-                icon:'success',
-                title:"{{ \Session::get('success') }}"
-            });
-        @endif
+    function formatHMS(totalSeconds) {
+        const safe = Math.max(0, Math.floor(totalSeconds || 0));
+        const hrs = Math.floor(safe / 3600);
+        const mins = Math.floor((safe % 3600) / 60);
+        const secs = safe % 60;
+        return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+    }
 
-        window.addEventListener('load', function() {
-            // This runs only after jQuery, Select2, and all assets are 100% loaded
-            $('#select-tag').select2({
-                placeholder: 'Search for a Item...',
-                allowClear: true
-            });
-        });
+    function artworkStatusBadgeHtml(artworkStatus) {
+        const label = artworkStatus || 'Pending';
+        const lower = String(label).toLowerCase();
 
-    //vertical timeline
-    var UsersTable1 = $('#UsersTable1').DataTable({
-        "responsive": true,
-        "lengthChange": true,
-        "autoWidth": false,
-        "serverSide": true,
-        "processing": true,
-        "ajax": {
-            "url": '{{ route('timeline.showAll') }}',
-            "type": 'GET'
-        },
-        "columns": [
-            { data: 'id' },
-            { data: 'user_id' },
-            { data: 'item_code' },
-            { data: 'start_time' },
-            { data: 'stop_time' },
-            { data: 'status' }
-        ],
-        "drawCallback": function(settings) {
-            var api = this.api();
-            var data = api.rows({ page: 'current' }).data();
-            var $container =$('#timelineContainer');
-            
-            $container.empty(); // Clear loading indicator or previous content
+        let badgeClass = 'badge-light border text-dark';
+        if (lower.includes('complete') || lower.includes('approved') || lower.includes('sent')) {
+            badgeClass = 'badge-success';
+        } else if (lower.includes('proof') || lower.includes('review') || lower.includes('revis')) {
+            badgeClass = 'badge-info';
+        } else if (lower.includes('assign') || lower.includes('progress')) {
+            badgeClass = 'badge-primary';
+        }
 
-            if (data.length === 0) {
-                $container.html('<div class="text-center p-4 text-muted"><i class="fas fa-info-circle"></i> No timeline records found.</div>');
-                return;
-            }
+        return `<span class="badge ${badgeClass} px-2 py-1" style="border-radius:8px;">${label}</span>`;
+    }
 
-            // Iterate over returned rows and build AdminLTE timeline blocks
-            data.each(function(row) {
-                // Determine status badge color and icon
-                var statusClass = 'bg-secondary';
-                var statusIcon = 'fa-clock';
-                var statusLower = row.status ? row.status.toLowerCase() : '';
+    function statusBadgeHtml(item) {
+        if (item.is_running || item.status === 'Working') {
+            return '<span class="badge badge-success px-2 py-1" style="border-radius:999px;"><i class="fas fa-circle mr-1" style="font-size:.55rem;"></i>Working</span>';
+        }
+        if (item.status === 'Paused') {
+            return '<span class="badge badge-warning px-2 py-1" style="border-radius:999px;"><i class="fas fa-pause mr-1" style="font-size:.65rem;"></i>Paused</span>';
+        }
+        if (item.status === 'Finished') {
+            return '<span class="badge badge-primary px-2 py-1" style="border-radius:999px;"><i class="fas fa-check mr-1" style="font-size:.65rem;"></i>Finished</span>';
+        }
+        return '<span class="badge badge-secondary px-2 py-1" style="border-radius:999px;">Unassigned</span>';
+    }
 
-                if (statusLower === 'completed' || statusLower === 'success' || statusLower === 'active') {
-                    statusClass = 'bg-success';
-                    statusIcon = 'fa-check';
-                } else if (statusLower === 'pending' || statusLower === 'in progress') {
-                    statusClass = 'bg-warning';
-                    statusIcon = 'fa-spinner fa-spin';
-                } else if (statusLower === 'failed' || statusLower === 'cancelled') {
-                    statusClass = 'bg-danger';
-                    statusIcon = 'fa-times';
+    function renderQueue() {
+        const $tbody = $('#liveArtworkQueueBody').empty();
+
+        if (!queueItems.length) {
+            $tbody.append('<tr><td colspan="7" class="text-center text-muted py-4">No artwork items found.</td></tr>');
+        } else {
+            queueItems.forEach(item => {
+                const companionsHtml = (item.companions || [])
+                    .map(c => `<span class="badge badge-light border text-primary ml-1">+ ${c}</span>`)
+                    .join('');
+
+                const artistHtml = item.artist
+                    ? `<span class="font-weight-semibold text-dark">${item.artist}</span>${companionsHtml}`
+                    : `<span class="text-muted font-italic">No artist assigned</span>`;
+
+                const rawArtworkStatus = item.artwork_status ?? item.ao_status ?? 'Pending';
+
+                let btns = '';
+                if (item.is_running) {
+                    btns += `<button type="button" class="btn btn-sm btn-outline-warning btn-timer-action" data-code="${item.code}" data-action="pause" title="Pause"><i class="fas fa-pause"></i></button>`;
+                    btns += `<button type="button" class="btn btn-sm btn-outline-primary btn-timer-action" data-code="${item.code}" data-action="finish" title="Finish"><i class="fas fa-check"></i></button>`;
+                } else {
+                    const nextAction = item.last_action === 'pause' ? 'resume' : 'start';
+                    btns += `<button type="button" class="btn btn-sm btn-outline-success btn-timer-action" data-code="${item.code}" data-action="${nextAction}" title="${nextAction === 'resume' ? 'Resume' : 'Start'}"><i class="fas fa-play"></i></button>`;
                 }
 
-                var timelineItemHtml = `
-                    <div>
-                        <i class="fas ${statusIcon} ${statusClass}"></i>
-                        <div class="timeline-item shadow-sm">
-                            <span class="time">
-                                <i class="far fa-clock"></i> ${row.start_time || 'N/A'}
+                $tbody.append(`
+                    <tr>
+                        <td>
+                            <button type="button" class="btn btn-link p-0 item-code-link btn-inspect-item" data-code="${item.code}">
+                                ${item.code}
+                            </button>
+                        </td>
+                        <td><div class="font-weight-semibold text-dark">${item.title}</div></td>
+                        <td>${artistHtml}</td>
+                        <td>${artworkStatusBadgeHtml(rawArtworkStatus)}</td>
+                        <td>${statusBadgeHtml(item)}</td>
+                        <td>
+                            <span class="live-timer ${item.is_running ? 'is-running' : ''}" data-timer-code="${item.code}">
+                                ${formatHMS(item.elapsedSeconds)}
                             </span>
-                            <h3 class="timeline-header">
-                                <a href="#">User ID: ${row.user_id}</a> updated item <strong>#${row.item_code}</strong>
-                            </h3>
-                            <div class="timeline-body">
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <strong>Start Time:</strong> ${row.start_time || 'N/A'}<br>
-                                        <strong>Stop Time:</strong> ${row.stop_time || 'N/A'}
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <strong>Item Code:</strong> <code>${row.item_code}</code><br>
-                                        <strong>Status:</strong> <span class="badge ${statusClass}">${row.status}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="timeline-footer">
-                                <span class="badge badge-light border">ID: #${row.id}</span>
-                            </div>
+                        </td>
+                        <td class="text-right">
+                            <div class="btn-group">${btns}</div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        const runningCount = queueItems.filter(i => i.is_running).length;
+        const pausedCount = queueItems.filter(i => !i.is_running && i.status === 'Paused').length;
+        const unassignedCount = queueItems.filter(i => i.status === 'Unassigned').length;
+
+        $('#kpi-in-progress').text(runningCount);
+        $('#kpi-queue-paused').text(pausedCount + unassignedCount);
+        $('#kpi-queue-breakdown').text(`${unassignedCount} unassigned, ${pausedCount} paused`);
+    }
+
+    function renderWorkload() {
+        const $wrap = $('#artistWorkloadList').empty();
+        const workingArtists = artistWorkloads.filter(a => a.is_working).length;
+        $('#kpi-artists-working').text(workingArtists);
+        $('#kpi-artists-total').text(`/ ${artistWorkloads.length} total`);
+
+        if (!artistWorkloads.length) {
+            $wrap.append('<div class="text-muted small py-3">No artist workload records found.</div>');
+            return;
+        }
+
+        artistWorkloads.forEach(a => {
+            const hrs = +(Number(a.seconds || 0) / 3600).toFixed(1);
+            const pct = Math.min(100, Math.round((hrs / 8.0) * 100));
+            const barColor = pct >= 85 ? 'bg-success' : (pct >= 65 ? 'bg-primary' : 'bg-info');
+
+            $wrap.append(`
+                <div class="mb-3 pb-2 border-bottom">
+                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                        <div>
+                            <strong class="text-dark">${a.name}</strong>
+                            <small class="text-muted ml-1">(${a.role})</small>
+                        </div>
+                        <div class="small">
+                            <strong>${hrs}h</strong> <span class="text-muted">/ 8h</span>
                         </div>
                     </div>
-                `;
-
-                $container.append(timelineItemHtml);
-            });
-
-            // Append AdminLTE end-of-timeline marker icon
-            $container.append(`
-                <div>
-                    <i class="far fa-clock bg-gray"></i>
+                    <div class="progress" style="height: 7px; border-radius: 999px;">
+                        <div class="progress-bar ${barColor}" style="width: ${pct}%;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-1" style="font-size: .75rem; color: #64748b;">
+                        <span>Active assignments: <strong>${a.active}</strong></span>
+                        <span>${pct}% capacity</span>
+                    </div>
                 </div>
             `);
-        }
-    });
-        
-    // var UsersTable = $('#UsersTable').DataTable({
-    //     "responsive": true,
-    //     "lengthChange": true,
-    //     "autoWidth": false,
-    //     "serverSide": true,
-    //     "processing": true,
-    //     "ajax": {
-    //         "url": '{{ route('timeline.showAll') }}',
-    //         "type": 'GET'
-    //     },
-    //     "columns": [
-    //         { data: 'id' },
-    //         { data: 'user_id' },
-    //         { data: 'item_code' },
-    //         { data: 'start_time' },
-    //         { data: 'stop_time' },
-    //         { data: 'status' }
-    //     ],
-    //     "drawCallback": function(settings) {
-    //         var api = this.api();
-    //         var rawData = api.rows({ page: 'current' }).data().toArray();
-    //         var $mainContainer =$('#itemTimelinesContainer');
-            
-    //         $mainContainer.empty();
-
-    //         if (rawData.length === 0) {
-    //             $mainContainer.html('<div class="text-center p-4 text-muted"><i class="fas fa-info-circle"></i> No timeline records found.</div>');
-    //             return;
-    //         }
-
-    //         // Group records by item_code
-    //         var groupedItems = {};
-    //         rawData.forEach(function(row) {
-    //             var code = row.item_code || 'Unassigned Item';
-    //             if (!groupedItems[code]) {
-    //                 groupedItems[code] = [];
-    //             }
-    //             groupedItems[code].push(row);
-    //         });
-
-    //         // Loop through each Item Code group and create a separate card
-    //         $.each(groupedItems, function(itemCode, events) {
-                
-    //             // Build horizontal timeline steps for this specific item
-    //             var stepsHtml = '';
-    //             events.forEach(function(event, index) {
-    //                 var statusClass = 'bg-secondary';
-    //                 var statusIcon = 'fa-clock';
-    //                 var statusLower = event.status ? event.status.toLowerCase() : '';
-
-    //                 if (['completed', 'success', 'active'].includes(statusLower)) {
-    //                     statusClass = 'bg-success';
-    //                     statusIcon = 'fa-check';
-    //                 } else if (['pending', 'in progress'].includes(statusLower)) {
-    //                     statusClass = 'bg-warning';
-    //                     statusIcon = 'fa-sync-alt';
-    //                 } else if (['failed', 'cancelled'].includes(statusLower)) {
-    //                     statusClass = 'bg-danger';
-    //                     statusIcon = 'fa-times';
-    //                 }
-
-    //                 stepsHtml += `
-    //                     <div class="col-md-3 col-sm-6 mb-3">
-    //                         <div class="card h-100 border">
-    //                             <div class="card-header py-1 bg-light d-flex justify-content-between align-items-center">
-    //                                 <small class="font-weight-bold">Step ${index + 1}</small>
-    //                                 <span class="badge ${statusClass}">${event.status || 'N/A'}</span>
-    //                             </div>
-    //                             <div class="card-body p-2">
-    //                                 <small class="d-block text-muted mb-1">
-    //                                     <i class="fas fa-user mr-1"></i> User ID: <strong>#${event.user_id}</strong>
-    //                                 </small>
-    //                                 <small class="d-block text-muted mb-1">
-    //                                     <i class="far fa-clock mr-1"></i> Start: ${event.start_time || 'N/A'}
-    //                                 </small>
-    //                                 <small class="d-block text-muted">
-    //                                     <i class="fas fa-stopwatch mr-1"></i> Stop: ${event.stop_time || 'N/A'}
-    //                                 </small>
-    //                             </div>
-    //                             <div class="card-footer py-1 text-right bg-white">
-    //                                 <small class="text-muted">ID: #${event.id}</small>
-    //                             </div>
-    //                         </div>
-    //                     </div>
-    //                 `;
-    //             });
-
-    //             // Parent Card layout for individual Item Code
-    //             var itemCardHtml = `
-    //                 <div class="card card-outline card-info mb-4">
-    //                     <div class="card-header">
-    //                         <h3 class="card-title text-bold">
-    //                             <i class="fas fa-box mr-1"></i> Item Code: <span class="text-primary">${itemCode}</span>
-    //                         </h3>
-    //                         <div class="card-tools">
-    //                             <span class="badge badge-info">${events.length} Events</span>
-    //                             <button type="button" class="btn btn-tool" data-card-widget="collapse">
-    //                                 <i class="fas fa-minus"></i>
-    //                             </button>
-    //                         </div>
-    //                     </div>
-    //                     <div class="card-body bg-light">
-    //                         <!-- Horizontal row of activity cards per item -->
-    //                         <div class="row align-items-stretch">
-    //                             ${stepsHtml}
-    //                         </div>
-    //                     </div>
-    //                 </div>
-    //             `;
-
-    //             $mainContainer.append(itemCardHtml);
-    //         });
-    //     }
-    // });
-
-
-
-    search = function(){
-        console.log($('#search').val());
-        InvoicesTable.search($('#search').val()).draw();
-        PODsTable.search($('#search').val()).draw();
+        });
     }
-        //end
 
-//     window.startTime = function(index){
-//     Swal.fire({  
-//         title: 'Are you sure you want to Start this?', 
-//         icon: 'warning', 
-//         showCancelButton: true,  
-//         confirmButtonText: 'Yes',  
-//         cancelButtonText: 'No',
-//     }).then((result) => {  
-//         if (result.isConfirmed || result.value) { 
-//             $.ajax({
-//                 url: '/timeStart', 
-//                 type: 'post',
-//                 data: {
-//                     _token: '{{ csrf_token() }}',
-//                     id: index 
-//                 },
-//                 success: function(response){
-//                     if (response.success){
-//                         Toast.fire({ icon:'success', title:response.success });
-                        
-//                         // Find the HTML element where {{ $totalStart }} was rendered and add 1
-//                         let currentCount = parseInt($('#total-start-count').text()) || 0;
-//                         $('#total-start-count').text(currentCount + 1);
-//                     } else if(response.error){
-//                         Toast.fire({ icon:'error', title:response.error });
-//                     }
-//                 }
-//             }); 
-//         }
-//     });
-// };
+    function syncDashboardFromServer() {
+        $.get("{{ route('dashboard.liveData') }}", function (data) {
+            if (!data || !Array.isArray(data.queueItems)) return;
 
-$('#btn_start_time').on('click', function() {
-        // 1. Get the selected ID value from your Select2 input
-        
-        let selectedId = $('#select-tag').val();
-        // 2. Alert the user if they haven't selected an option yet
-        if (!selectedId) {
-            Toast.fire({ icon: 'error', title: 'Please select a Item first!' });
-            return;
-        }
+            const currentByCode = new Map(queueItems.map(q => [String(q.code), q]));
+            queueItems = data.queueItems.map(incoming => {
+                const prev = currentByCode.get(String(incoming.code));
+                if (prev && prev.is_running && incoming.is_running) {
+                    const diff = Math.abs(Number(prev.elapsedSeconds || 0) - Number(incoming.elapsedSeconds || 0));
+                    return {
+                        ...incoming,
+                        elapsedSeconds: diff <= 3 ? prev.elapsedSeconds : Number(incoming.elapsedSeconds || 0)
+                    };
+                }
+                return incoming;
+            });
 
-        Swal.fire({  
-            title: 'Are you sure you want to Start this?', 
-            icon: 'warning', 
-            showCancelButton: true,  
-            confirmButtonText: 'Yes',  
-            cancelButtonText: 'No',
-        }).then((result) => {  
-            if (result.isConfirmed || result.value) { 
-                $.ajax({
-                    url: '/timeStart', 
-                    type: 'post',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        id: selectedId 
-                    },
-                    success: function(response){
-                        if (response.success){
-                            Toast.fire({ icon: 'success', title: response.success });
-                            
-                            let currentCount = parseInt($('#total-start-count').text()) || 0;
-                            if (currentCount > 0) {
-                                $('#total-start-count').text(currentCount - 1);
-                            }
-                        } else if(response.error){
-                            Toast.fire({ icon: 'error', title: response.error });
-                        }
-                    }
-                }); 
+            if (Array.isArray(data.artistWorkloads)) {
+                artistWorkloads = data.artistWorkloads;
+            }
+            if (typeof data.totalOpenFile !== 'undefined') $('#kpi-open-files').text(data.totalOpenFile);
+            if (typeof data.totalSentFileLink !== 'undefined') $('#kpi-sent-files').text(data.totalSentFileLink);
+            if (typeof data.totalStop !== 'undefined') $('#kpi-total-stops').text(data.totalStop);
+
+            renderQueue();
+            renderWorkload();
+        });
+    }
+
+    // 1. Tick every running row's timer + working artists' hours every 1 second
+    setInterval(function () {
+        queueItems.forEach(item => {
+            if (item.is_running) {
+                item.elapsedSeconds = (Number(item.elapsedSeconds) || 0) + 1;
+                const $el = $(`.live-timer[data-timer-code="${item.code}"]`);
+                if ($el.length) {
+                    $el.text(formatHMS(item.elapsedSeconds)).addClass('is-running');
+                }
             }
         });
-    });
-//stoptime
 
+        let workloadChanged = false;
+        artistWorkloads.forEach(a => {
+            if (a.is_working) {
+                a.seconds = (Number(a.seconds) || 0) + 1;
+                workloadChanged = true;
+            }
+        });
+        if (workloadChanged) renderWorkload();
+    }, 1000);
 
-$('#btn_stop_time').on('click', function() {
-        // 1. Get the selected ID value from your Select2 input
-        
-        let selectedId = $('#select-tag').val();
-        // 2. Alert the user if they haven't selected an option yet
-        if (!selectedId) {
-            Toast.fire({ icon: 'error', title: 'Please select a Item first!' });
-            return;
-        }
+    // 2. Auto-fetch fresh status/assignment/log updates every 8 seconds
+    setInterval(syncDashboardFromServer, 8000);
 
-        Swal.fire({  
-            title: 'Are you sure you want to Stop this?', 
-            icon: 'warning', 
-            showCancelButton: true,  
-            confirmButtonText: 'Yes',  
-            cancelButtonText: 'No',
-        }).then((result) => {  
-            if (result.isConfirmed || result.value) { 
-                $.ajax({
-                    url: '/timeStop', 
-                    type: 'post',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        id: selectedId 
-                    },
-                    success: function(response){
-                        if (response.success){
-                            Toast.fire({ icon: 'success', title: response.success });
-                            
-                            let currentCount = parseInt($('#total-start-count').text()) || 0;
-                            if (currentCount > 0) {
-                                $('#total-start-count').text(currentCount - 1);
-                            }
-                        } else if(response.error){
-                            Toast.fire({ icon: 'error', title: response.error });
-                        }
+    // Toggle timer via toggleTimer endpoint + immediately sync fresh data
+    $(document).on('click', '.btn-timer-action', function () {
+        const code = String($(this).data('code'));
+        const action = String($(this).data('action'));
+        const item = queueItems.find(q => String(q.code) === code);
+        if (!item) return;
+
+        $.ajax({
+            url: `/toggleTimer/${encodeURIComponent(code)}`,
+            type: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                action: action
+            },
+            success: function (res) {
+                if (res.status === 'success') {
+                    item.is_running = Boolean(res.is_running);
+                    item.last_action = res.last_action;
+                    item.elapsedSeconds = Number(res.total_seconds ?? item.elapsedSeconds);
+                    item.status = item.is_running
+                        ? 'Working'
+                        : (res.last_action === 'finish' ? 'Finished' : 'Paused');
+                    if (res.artwork_status || res.ao_status) {
+                        item.artwork_status = res.artwork_status || res.ao_status;
                     }
-                }); 
+                    renderQueue();
+                    syncDashboardFromServer();
+                }
+            },
+            error: function (xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Timer Update Failed',
+                    text: xhr.responseJSON?.message || 'Unable to toggle timer.'
+                });
             }
         });
     });
 
-    });
-</script>
+    // Inspect artist time share via getShareTimeDuration
+    $(document).on('click', '.btn-inspect-item', function () {
+        const code = String($(this).data('code'));
+        const item = queueItems.find(q => String(q.code) === code);
+        if (!item) return;
 
-<script>
-    //Clock
-    $(function() {
-        const $timeEl = $('#live-time');
-        const $dateEl = $('#live-date');
+        $('#itemTimelineModalTitle').text(`Time Share — ${item.code} (${item.title})`);
+        const $nodes = $('#itemTimelineNodes').html('<div class="text-muted p-3">Loading time share...</div>');
+        $('#itemTimelineModal').modal('show');
 
-        function updateClock() {
-            const now = new Date();
-            
-            // Format time: hh:mm:ss AM/PM
-            const timeString = now.toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: true
+        $.get('/getShareTimeDuration', { id: code }, function (shares) {
+            $nodes.empty();
+            if (!Array.isArray(shares) || !shares.length) {
+                $nodes.html('<div class="text-muted p-3">No time logs recorded for this item yet.</div>');
+                return;
+            }
+            shares.forEach(s => {
+                const secs = Math.round((Number(s.time_spent_milliseconds) || 0) / 1000);
+                $nodes.append(`
+                    <div class="timeline-node">
+                        <span class="badge badge-info mb-2">${s.duration_share_percentage ?? 0}% SHARE</span>
+                        <div class="font-weight-bold">${s.user_name}</div>
+                        <div class="small text-primary mt-1">Tracked: <strong>${formatHMS(secs)}</strong></div>
+                    </div>
+                `);
             });
-
-            // Format date: Day, Month Date, Year
-            const dateString = now.toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric'
-            });
-
-            // Inject into elements using jQuery .text() for security
-            $timeEl.text(timeString);
-            $dateEl.text(dateString);
-        }
-
-        updateClock(); // Execute immediately on page load
-        setInterval(updateClock, 1000); // Tick every second
+        });
     });
+
+    // Header clock
+    function updateClock() {
+        const now = new Date();
+        $('#live-time').text(now.toLocaleTimeString('en-US', {
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+        }));
+        $('#live-date').text(now.toLocaleDateString('en-US', {
+            weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+        }));
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    renderQueue();
+    renderWorkload();
+});
 </script>
 @endsection

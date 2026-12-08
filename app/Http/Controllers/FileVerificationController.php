@@ -101,7 +101,7 @@ public function FileRecievedLinkShowAll()
                 
               $fileRecieved = AoModel::whereNotNull('item_code')
                 ->whereIn('assigned_to_role_id', [1,2,3,4])
-                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist','pause','started','resume','finish','revision','proof_reading'])
+                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist','pause','started','resume','finish','revision','ProofReading','ProofRead Approved','For Revision','For Artwork Revision','Submit To Ao'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -147,10 +147,15 @@ public function FileRecievedLinkShowAll()
         ->toArray();
 
         // Find which item_codes exist in the FileVerification table in 1 query
-        $verifiedItemCodes = FileVerification::whereIn('item_code', $itemCodes)
-            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist'])
+        // $verifiedItemCodes = FileVerification::whereIn('item_code', $itemCodes)
+        //     ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist'])
+        //     ->pluck('item_code')
+        //     ->toArray();
+
+            $verifiedItemCodes = AoModel::whereIn('item_code', $itemCodes)
+            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist','pause','resume','finish','proof_reading','ProofReading','ProofRead Approved','For Artwork Revision','For Revision'])
             ->pluck('item_code')
-            ->toArray();
+            ->toArray();  
 
         $specificationItemCodes = FileSpecification::whereIn('item_code', $itemCodes)
             ->pluck('item_code')
@@ -1442,6 +1447,7 @@ public function updateStatus(Request $request)
             break;
 
         case 'Assigned To Artist':
+             case 'For Revision Artwork':
             $assignToRoleId = 4; // artist
             break;
 

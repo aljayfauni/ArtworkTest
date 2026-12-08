@@ -586,7 +586,7 @@
                 <td><span class="badge badge-secondary status-badge"><i class="fas fa-check-double mr-1"></i>Completed</span></td>
                 <td>
                     <button class="btn btn-xs btn-info" onclick="switchToTimeline('T-1001')">
-                        <i class="fas fa-stream mr-1"></i> View Timeline
+                        <i class="fas fa-eye mr-1"></i> View Timeline
                     </button>
                 </td>
             </tr>

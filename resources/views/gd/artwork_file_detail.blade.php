@@ -70,10 +70,19 @@
                             @else
                                 <span class="badge rfa-tag px-3 py-2">No File Link Attached</span>
                             @endif
+
+                            @if(!empty($item_detail->file_link))
+                                <a href="{{ $item_detail->file_link }}" target="_blank" rel="noopener noreferrer"
+                                   class="btn btn-sm rfa-action-btn px-4 py-2">
+                                    <i class="fas fa-external-link-alt mr-2"></i>Open File Link
+                                </a>
+                            @else
+                                <span class="badge rfa-tag px-3 py-2">No File Link Attached</span>
+                            @endif
                             @endcan
                            @can('is-traffic')
     @if ($item_detail->status !== 'Verified')
-        @if ($item_detail->status !== 'Verifying')
+        @if ($item_detail->status !== 'Verifying' && $item_detail->status !== 'finish' && $item_detail->status !== 'ProofReading' && $item_detail->status !== 'ProofRead Approved' && $item_detail->status !== 'ProofReaded')
             <button type="button" 
                     class="btn btn-warning btn-sm btn-traffic-verify"
                     data-id="{{ $item_detail->rfa_reference }}"
@@ -83,7 +92,7 @@
                     data-client-name="{{ $item_detail->client_name }}">
                 <i class="fas fa-search mr-1"></i> Start Verify
             </button>
-        @else
+        @elseif($item_detail->status !== 'Verifying'  && $item_detail->status !== 'finish' && $item_detail->status !== 'ProofReading' && $item_detail->status !== 'ProofRead Approved' && $item_detail->status !== 'ProofReaded')
             <button type="button" 
                     class="btn btn-success btn-sm btn-traffic-verified"
                     data-id="{{ $item_detail->rfa_reference }}"
@@ -93,7 +102,47 @@
                     data-client-name="{{ $item_detail->client_name }}">
                 <i class="fas fa-check mr-1"></i> Done
             </button>
+             <button type="button" 
+                    class="btn btn-danger btn-sm btn-traffic-for-revision"
+                    data-id="{{ $item_detail->rfa_reference }}"
+                    data-item-code="{{ $item_detail->item_code }}"
+                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                    data-item-desc="{{ $item_detail->file_info }}"
+                    data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-check mr-1"></i> For Revision 
+            </button>
         @endif
+    @endif
+    @if($item_detail->status=='finish')
+                 <button type="button" 
+                    class="btn btn-primary btn-sm btn-traffic-proof_reading"
+                    data-id="{{ $item_detail->rfa_reference }}"
+                    data-item-code="{{ $item_detail->item_code }}"
+                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                    data-item-desc="{{ $item_detail->file_info }}"
+                    data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-check mr-1"></i>  Proof Read
+            </button>
+    @endif
+    @if($item_detail->status=='ProofReading')
+                 <button type="button" 
+                        class="btn btn-success btn-sm btn-traffic-done-proof_reading"
+                        data-id="{{ $item_detail->rfa_reference }}"
+                        data-item-code="{{ $item_detail->item_code }}"
+                        data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                        data-item-desc="{{ $item_detail->file_info }}"
+                        data-client-name="{{ $item_detail->client_name }}">
+                    <i class="fas fa-check mr-1"></i> Done Proof Reading
+                </button>
+                <button type="button" 
+                        class="btn btn-danger btn-sm btn-traffic-for-revision-artist"
+                        data-id="{{ $item_detail->rfa_reference }}"
+                        data-item-code="{{ $item_detail->item_code }}"
+                        data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                        data-item-desc="{{ $item_detail->file_info }}"
+                        data-client-name="{{ $item_detail->client_name }}">
+                    <i class="fas fa-check mr-1"></i> For Revision/ Re-work
+                </button>
     @endif
 @endcan
 
@@ -125,7 +174,7 @@
             </button>
         @endif
 
-        @if (in_array($item_detail->status, ['Assigned To Artist', 'GD to Assign Artist', 'Verified','GD Assess']))
+        @if (in_array($item_detail->status, ['Assigned To Artist', 'GD to Assign Artist', 'Verified','GD Assess','For Revision']))
             <button type="button"
                     class="btn btn-primary btn-assess-with-item-code d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
                     data-id="{{ $item_detail->id }}"
@@ -133,7 +182,12 @@
                     data-client="{{ $item_detail->client_name ?? '' }}"
                     title="Start Assessment">
                 <i class="fas fa-play mr-1"></i>
-                <span>Start Assess</span>
+                @if($item_detail->item_code != '' && $item_detail->status === 'GD Assess')
+                    <span>Re-Assess</span>
+                    @else
+                    <span>Start Assess</span>
+                @endif
+                
             </button>
         @endif
 
@@ -704,6 +758,260 @@ $(document).on('click', '.btn-traffic-verified', function() {
     });
 });
 
+//traffic for revision file link 
+$(document).on('click', '.btn-traffic-for-revision', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'For Revision',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'For revision',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/traffic_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to For Revision.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+//traffic proof reading the artwork by artist
+$(document).on('click', '.btn-traffic-proof_reading', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'ProofReading ',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'ProofReading',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/traffic_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Proof Reading.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+$(document).on('click', '.btn-traffic-done-proof_reading', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'ProofRead Approved',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'ProofRead Approved',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/traffic_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Proof Reading.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+
+$(document).on('click', '.btn-traffic-for-revision-artist', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'For Artwork Revision',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'For Artwork Revision',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/traffic_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Proof Reading.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
 
 //show supplied file verificaiton modal //for gd super visor
 $('.btn-assess').on('click',  function () {
@@ -914,7 +1222,7 @@ $('.btn-assess-with-item-code').on('click',  function () {
                 } else {
                     $('#modal_file_link').addClass('d-none');
                 }
-                alert('Success!');
+               
                 Swal.fire({
                     toast: true,
                     position: 'top-end',

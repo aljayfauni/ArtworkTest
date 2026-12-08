@@ -624,7 +624,7 @@ var FileSendLinkTable = $('#FileSendTable').DataTable({
        class="btn btn-xs btn-outline-info " 
        data-id="${row.item_code}" 
        target="_blank">
-        <i class="fas fa-line mr-1"></i> View TimeLine
+        <i class="fas fa-eye mr-1"></i> View TimeLine
     </a>
                         `;
                 }

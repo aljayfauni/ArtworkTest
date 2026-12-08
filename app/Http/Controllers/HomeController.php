@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\StatusEnum;
+use App\Models\ActivityLog;
 use App\Models\AoModel;
 use App\Models\ArtworkLog;
 use App\Models\ItemList;
@@ -14,6 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Yajra\DataTables\DataTables;
 
 class HomeController extends Controller
 {
@@ -237,7 +240,7 @@ class HomeController extends Controller
 
 public function index()
     {
-        $artworks = AoModel::whereNotNull('item_code')
+        $artworks = AoModel::whereNotNull('rfa_reference')
             ->latest('id')
             ->take(25)
             ->get();
@@ -401,12 +404,54 @@ public function index()
             ];
         })->values();
 
+       // Recent workflow & artist activity feed across items
+        $recentActivityLogs = ActivityLog::with('user')
+            ->leftJoin('ao_file_links', function ($join) {
+                $join->on('ao_file_links.rfa_reference', '=', 'activity_logs.artwork_id')
+                    ->orOn('ao_file_links.rfa_reference', '=', 'activity_logs.rfa_reference');
+            })
+            ->select(
+                'activity_logs.id',
+                'activity_logs.user_id',
+                'activity_logs.artwork_id',
+                'activity_logs.rfa_reference',
+                'activity_logs.event',
+                'activity_logs.description',
+                'activity_logs.status',
+                'activity_logs.remarks',
+                'activity_logs.created_at',
+                'ao_file_links.item_code'
+            )
+            ->orderByDesc('activity_logs.created_at')
+            ->orderByDesc('activity_logs.id')
+            ->take(15)
+            ->get()
+            ->map(function ($log) {
+                $created = $log->created_at ? Carbon::parse($log->created_at) : null;
+
+                return [
+                    'id'            => $log->id,
+                    'actor_name'    => $log->user?->name ?? 'System',
+                    'artwork_id'    => $log->artwork_id,
+                    'item_code'     => $log->item_code,
+                    'rfa_reference' => $log->rfa_reference,
+                    'event'         => $log->event,
+                    'status'        => $log->status,
+                    'description'   => $log->description,
+                    'remarks'       => $log->remarks,
+                    'time_ago'      => $created ? $created->diffForHumans() : '',
+                    'timestamp'     => $created ? $created->format('M d, Y h:i:s A') : '',
+                ];
+            })
+            ->values();
+
         return view('dashboard', [
-            'queueItems'        => $queueItems,
-            'artistWorkloads'   => $artistWorkloads,
-            'totalSentFileLink' => AoModel::where('is_sent', 1)->count(),
-            'totalOpenFile'     => AoModel::where('is_opened', 1)->count(),
-            'totalStop'         => TimeLog::whereIn('action', ['stop', 'finish'])->count(),
+            'queueItems'         => $queueItems,
+            'artistWorkloads'    => $artistWorkloads,
+            'recentActivityLogs' => $recentActivityLogs,
+            'totalSentFileLink'  => AoModel::where('is_sent', 1)->count(),
+            'totalOpenFile'      => AoModel::where('is_opened', 1)->count(),
+            'totalStop'          => TimeLog::whereIn('action', ['stop', 'finish'])->count(),
         ]);
     }
 
@@ -862,5 +907,78 @@ public function ao_page(Request $request)
             return response()->json(['error' => $e->getMessage()]);
         }
     }
+
+
+
+    //getRecentAcivitylogs for dashboard
+public function getDashboardActivityLogsData()
+{
+    // 1. Get activity logs with their user (no orderBy here so SQL Server count queries don't fail)
+    $logs = ActivityLog::with('user');
+
+    return DataTables::of($logs)
+        // Sort newest logs first when DataTables isn't sorting by a specific column
+        ->order(function ($query) {
+            if (!request()->has('order')) {
+                $query->orderBy('id', 'desc');
+            }
+        })
+        // Show user's name or "System"
+        ->addColumn('actor_name', function ($log) {
+            return e($log->user->name ?? 'System');
+        })
+        // Show RFA reference or artwork ID badge
+        ->addColumn('item_badge', function ($log) {
+            $code = $log->rfa_reference ?: $log->artwork_id;
+
+            if (!$code) {
+                return '<span class="text-muted">—</span>';
+            }
+
+            return '<span class="badge badge-light border text-primary">' . e($code) . '</span>';
+        })
+        // Show event and optional status badge
+        ->addColumn('event_badge', function ($log) {
+            $html = '<span class="badge badge-light border text-dark">' . e($log->event ?? 'Activity') . '</span>';
+
+            if ($log->status) {
+                $html .= ' <span class="badge badge-light border text-muted">' . e($log->status) . '</span>';
+            }
+
+            return $html;
+        })
+        // Show description + optional remarks
+        ->editColumn('description', function ($log) {
+            $html = '<div>' . e($log->description ?? '') . '</div>';
+
+            if ($log->remarks) {
+                $html .= '<div class="small text-muted">' . e($log->remarks) . '</div>';
+            }
+
+            return $html;
+        })
+        // Show human time ("5 minutes ago") + exact date/time
+        ->editColumn('created_at', function ($log) {
+            if (!$log->created_at) {
+                return '';
+            }
+
+            $time = Carbon::parse($log->created_at);
+
+            return '<div class="text-right small text-muted">'
+                . '<div>' . e($time->diffForHumans()) . '</div>'
+                . '<div>' . e($time->format('M d, Y h:i:s A')) . '</div>'
+                . '</div>';
+        })
+        // Allow searching by user name in the table search box
+        ->filterColumn('actor_name', function ($query, $keyword) {
+            $query->whereHas('user', function ($q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%");
+            });
+        })
+        // Tell DataTables which columns contain HTML instead of plain text
+        ->rawColumns(['item_badge', 'event_badge', 'description', 'created_at'])
+        ->make(true);
+}
 
 }

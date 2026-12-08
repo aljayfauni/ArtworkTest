@@ -7,6 +7,7 @@ use App\Http\Controllers\FileSpecificationController;
 use App\Http\Controllers\FileVerificationController;
 use App\Http\Controllers\GdController;
 use App\Http\Controllers\HistoryLogController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\TrafficController;
 use App\Models\Traffic;
 use Illuminate\Support\Facades\Auth;
@@ -78,7 +79,7 @@ Route::middleware(['auth','check.system.access','force.change.password'])->group
         Route::get('/getArtistList',[ArtistController::class, 'getAllArtist'])->name('getArtistList.all');
 
          Route::post('/toAssignToArtist', [GdController::class, 'toAssignToArtist'])->name('toAssignToArtist');
-
+Route::post('/gd_update-supplied-status', [FileVerificationController::class,'updateStatus'])->name('update-supplied-status'); //update file status if opened
         // assign to artist
          Route::post('/assignToArtist', [GdController::class, 'assignToArtist'])->name('assignToArtist.save');
         Route::post('/reassign-artist', [GdController::class, 'reassignArtist'])->name('reassignArtist.save');
@@ -178,7 +179,10 @@ Route::post('/pauseRemark/{ref}', [ArtistController::class, 'pauseRemark'])
     ->name('pauseRemark');
 
             Route::get('/gd_suppliedVerified/{id}', [FileVerificationController::class, 'showSuppliedFileVerified'])->name('gd_suppliedVerified.show');
-   Route::get('/', function () {
+Route::get('/dashboard/activity-logs/data', [HomeController::class, 'getDashboardActivityLogsData'])
+    ->name('dashboard.activityLogs.data');
+  
+            Route::get('/', function () {
         return redirect('/dashboard');
     });
 });

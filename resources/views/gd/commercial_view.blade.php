@@ -78,7 +78,7 @@
                          <span id="taskStatusBadge" class="badge
                                 {{ $isRunning ? 'badge-success' : ($isFinished ? 'badge-secondary' : 'badge-warning') }}"
                                 style="font-size: 1rem">
-                                {{ $isRunning ? 'RUNNING' : ($isFinished ? 'STOPPED' : 'PAUSED') }}
+                                {{ $isRunning ? 'RUNNING' : ($isFinished ? 'STOPPED' : 'Ready?') }}
                             </span>
                             </p>
 
@@ -153,7 +153,19 @@
                         <button id="btnFinish" type="button" class="btn btn-danger timer-action" data-action="finish">
                             <i class="fas fa-check mr-1"></i> Finish Task
                         </button>
+                                 @can('is-supervisor')
+                        <button type="button" 
+                        class="btn btn-primary btn-sm btn-supervisor-submit-to-ao"
+                        data-id="{{ $artwork->rfa_reference }}"
+                        data-item-code="{{ $artwork->item_code }}"
+                        data-rfa-reference="{{ $artwork->rfa_reference }}"
+                        data-item-desc="{{ $artwork->file_info }}"
+                        data-client-name="{{ $artwork->client_name }}">
+                    <i class="fas fa-send mr-1"></i> Submit Artwork To Ao
+                </button>
+                    @endcan
                     </div>
+           
                 </div>
             </div>
 
@@ -1369,6 +1381,71 @@ $(document).ready(function () {
         checkWorkingHours();
         setInterval(checkWorkingHours, 30 * 1000);
     });
+
+
+    //update status submit to ao
+    $(document).on('click', '.btn-supervisor-submit-to-ao', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'Submit To Ao',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'Submit to Ao',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/gd_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Proof Reading.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Submit Artwork to Ao');
+            });
+        }
+    });
+});
 </script>
 
 @endsection

@@ -127,8 +127,8 @@ class TrafficController extends Controller
         //     ->pluck('item_code')
         //     ->toArray();
 
-               $verifiedItemCodes = AoModel::whereIn('item_code', $itemCodes)
-            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist'])
+        $verifiedItemCodes = AoModel::whereIn('item_code', $itemCodes)
+            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist','pause','resume','finish','proof_reading','ProofReading','ProofRead Approved','For Artwork Revision','For Revision','Submit To Ao'])
             ->pluck('item_code')
             ->toArray();
 
