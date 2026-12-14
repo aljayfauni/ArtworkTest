@@ -35,13 +35,31 @@ class ArtworkController extends Controller
 
     // ]); 
 
-     $user   = auth()->user();
+    $user  = auth()->user();
     $userId = $user->id;
 
     // Fetch the target submission
+    // $rfa = AoModel::where('rfa_reference', $request->item_id)->first();
+    //  $modelId = $rfa->id ?? 0;
+    // $users= User::whereNotNull('email')->get();
+    
     $rfa = AoModel::where('rfa_reference', $request->item_id)->first();
-     $modelId = $rfa->id ?? 0;
-    $users= User::whereNotNull('email')->get();
+
+    $itemCode = $rfa->item_code ?? $request->item_id; // Adjust if AoModel links via a different column
+    $modelId = $rfa->id ?? 0;
+    $rfa_ref = $rfa->rfa_reference ?? '';
+
+    $artist = User::whereNotNull('users.email')
+    ->leftJoin('commercial_artist', 'users.emp_id', '=', 'commercial_artist.user_id')
+    ->where('commercial_artist.rfa_reference', $rfa_ref) // Change to 'item_code' if your DB column wasn't renamed
+    ->select('users.name as ArtistName')
+    ->get();
+
+    $companionArtists = User::whereNotNull('users.email')
+    ->leftJoin('companion', 'users.emp_id', '=', 'companion.user_id')
+    ->where('companion.rfa_reference', $rfa_ref) // Change to 'item_code' if your DB column wasn't renamed
+    ->select('users.name as ArtistName')
+    ->get();
    
     // Fetch all recipient emails linked to this submission batch
     $selectedEmails = AoModel::
@@ -98,7 +116,11 @@ class ArtworkController extends Controller
     ]);
 
     $item_detail = $rfa;
-    return view('gd.artwork_file_detail', compact('item_detail', 'selectedEmails', 'users'));
+
+     //get all artist
+     $artistLists = User::where('role_id', 4)->get();
+    
+    return view('gd.artwork_file_detail', compact('item_detail', 'selectedEmails', 'artist','artistLists','companionArtists'));
         
     }
 

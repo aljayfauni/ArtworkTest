@@ -9,6 +9,7 @@ use App\Models\ArtWorkFileLinkTemp;
 use App\Models\ArtworkStatusLog;
 use App\Models\AuditLog;
 use App\Models\CommercialArtist;
+use App\Models\Companion;
 use App\Models\FileSpecification;
 use App\Models\FileVerification;
 use App\Models\HistoryLog;
@@ -101,7 +102,7 @@ public function FileRecievedLinkShowAll()
                 
               $fileRecieved = AoModel::whereNotNull('item_code')
                 ->whereIn('assigned_to_role_id', [1,2,3,4])
-                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist','pause','started','resume','finish','revision','ProofReading','ProofRead Approved','For Revision','For Artwork Revision','Submit To Ao'])
+                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist','pause','started','resume','finish','revision','ProofReading','ProofRead Approved','For Revision','For Artwork Revision','Submit To Ao','For Rework','Good To Print','Awaiting For Client Approval'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -153,7 +154,7 @@ public function FileRecievedLinkShowAll()
         //     ->toArray();
 
             $verifiedItemCodes = AoModel::whereIn('item_code', $itemCodes)
-            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist','pause','resume','finish','proof_reading','ProofReading','ProofRead Approved','For Artwork Revision','For Revision'])
+            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist','pause','resume','finish','proof_reading','ProofReading','ProofRead Approved','For Artwork Revision','For Revision','For Rework','Good To Print','Awaiting For Client Approval'])
             ->pluck('item_code')
             ->toArray();  
 
@@ -165,6 +166,23 @@ public function FileRecievedLinkShowAll()
         ->join('users', 'users.emp_id', '=', 'commercial_artist.user_id')
         ->pluck('users.name', 'commercial_artist.item_code')
         ->toArray();
+
+$companions = Companion::whereIn('companion.item_code', $itemCodes)
+    ->join('users', 'users.emp_id', '=', 'companion.user_id')
+    ->select('companion.item_code', 'users.name')
+    ->get();
+
+$hasCompanionArtistItemCode = [];
+
+foreach ($companions as $companion) {
+    $code = $companion->item_code;
+
+    if (isset($hasCompanionArtistItemCode[$code])) {
+        $hasCompanionArtistItemCode[$code] .= ', ' . $companion->name;
+    } else {
+        $hasCompanionArtistItemCode[$code] = $companion->name;
+    }
+}
      
         // return datatables()->of($fileRecieved)
         //       ->addColumn('is_Assign_to_Artist', function($data) use ($assignToaArtistItemCode) {
@@ -181,6 +199,10 @@ public function FileRecievedLinkShowAll()
             ->addColumn('is_Assign_to_Artist', function($data) use ($assignToaArtistItemCode) {
                 // Return artist name if found in array, or null if unassigned
                 return $assignToaArtistItemCode[$data->item_code] ?? null;
+            })
+             ->addColumn('has_companions_artists', function($data) use ($hasCompanionArtistItemCode) {
+                // Return companion artist name if found in array, or null if unassigned
+                return $hasCompanionArtistItemCode[$data->item_code] ?? null;
             })
             // Add custom column checking if item_code exists in FileVerification
             ->addColumn('is_verified', function($data) use ($verifiedItemCodes) {
@@ -213,6 +235,9 @@ public function FileRecievedLinkShowAll()
             })  
             ->addColumn('created_at', function($data) {
                 return strtoupper($data->created_at);
+            })
+               ->addColumn('rfa_reference', function($data) {
+                return strtoupper($data->rfa_reference);
             })
             ->make(true);
     } catch(Exception $e) {
@@ -269,6 +294,11 @@ public function FileRecievedLinkShowAllNoItemCode()
         ->join('users', 'users.emp_id', '=', 'commercial_artist.user_id')
         ->pluck('users.name', 'commercial_artist.item_code')
         ->toArray();
+
+        $hasCompanionArtistItemCode = Companion::whereIn('companion.item_code', $itemCodes)
+        ->join('users', 'users.emp_id', '=', 'companion.user_id')
+        ->pluck('users.name', 'companion.item_code')
+        ->toArray();
      
         // return datatables()->of($fileRecieved)
         //       ->addColumn('is_Assign_to_Artist', function($data) use ($assignToaArtistItemCode) {
@@ -285,6 +315,10 @@ public function FileRecievedLinkShowAllNoItemCode()
             ->addColumn('is_Assign_to_Artist', function($data) use ($assignToaArtistItemCode) {
                 // Return artist name if found in array, or null if unassigned
                 return $assignToaArtistItemCode[$data->item_code] ?? null;
+            })
+            ->addColumn('has_companions_artists', function($data) use ($hasCompanionArtistItemCode) {
+                // Return companion artist name if found in array, or null if unassigned
+                return $hasCompanionArtistItemCode[$data->item_code] ?? null;
             })
             // Add custom column checking if item_code exists in FileVerification
             ->addColumn('is_verified', function($data) use ($verifiedItemCodes) {
@@ -320,6 +354,9 @@ public function FileRecievedLinkShowAllNoItemCode()
             ->addColumn('created_at', function($data) {
                 return strtoupper($data->created_at);
             })
+             ->addColumn('rfa_reference', function($data) {
+                return strtoupper($data->rfa_reference);
+            })
             ->make(true);
     } catch(Exception $e) {
         return response()->json(['error' => $e->getMessage()]);
@@ -352,7 +389,7 @@ public function FileRecievedLinkShowAllNoItemCode()
 public function showSuppliedFileVerified($id)
 {
     try {
-        // dd('test');
+        // dd('test1');
         // // Group the query conditions properly to prevent global OR leakage
         // $data = getFileReceivedLinkById()
         //     ->where(function ($query) use ($id) {
@@ -365,12 +402,17 @@ public function showSuppliedFileVerified($id)
         //     ->first();
 
 
-          $data =   AoModel::where('assigned_to_role_id', Auth::user()->role_id)
-                    ->whereNotNull('item_code')
-                    ->where('rfa_reference', $id)
-                    ->where('assigned_to_role_id',Auth::user()->role_id)
-                    ->orWhere('assigned_to_role_id', 3)
-                    ->first();
+        //   $data =   AoModel::where('assigned_to_role_id', Auth::user()->role_id)
+        //             ->whereNotNull('item_code')
+        //             ->where('rfa_reference', $id)
+        //             ->where('assigned_to_role_id',Auth::user()->role_id)
+        //             ->orWhere('assigned_to_role_id', 3)
+        //             ->first();
+
+            $data = AoModel::whereNotNull('item_code')
+                ->where('rfa_reference', $id)
+                ->whereIn('assigned_to_role_id', [Auth::user()->role_id, 3])
+                ->first();
 
         
         $user    = auth()->user();
@@ -600,6 +642,7 @@ public function showSuppliedFileVerified($id)
 
 public function showSuppliedFileVerified_NoItemCode($id)
 {
+    // dd('test');
     
     try {
         $rfaReference = urldecode($id);
@@ -867,6 +910,7 @@ public function saveFileVerification(Request $request)
              $aoModelRecord->application         = $request->input('application');
             // Save updates to AoModel table
             $aoModelRecord->save();
+            
         }
 
          $artwork_filelink_temp = ArtWorkFileLinkTemp::where('rfa_reference', trim($request->input('rfa_reference')))->first();
@@ -1136,49 +1180,91 @@ public function suppliedVerified_no_item_code(Request $request)
             $aoModelRecord->save();
         }
 
-         $artwork_filelink_temp = ArtWorkFileLinkTemp::where('rfa_reference', trim($request->input('rfa_reference_no_item_code')))->first();
-
-        if ($artwork_filelink_temp) {
-            
-            // Map fields using your exact database column names
-            $artwork_filelink_temp->item_code      = $request->input('item_code_no_item_code');
         
-            $artwork_filelink_temp->client_name    = $request->input('client_no_item_code'); // Matches [client_name]
+        //  $artwork_filelink_temp = ArtWorkFileLinkTemp::where('rfa_reference', trim($request->input('rfa_reference_no_item_code')))->first();
+
+
+        // if ($artwork_filelink_temp) {
+            
+            
+        //     // Map fields using your exact database column names
+        //     $artwork_filelink_temp->item_code      = $request->input('item_code_no_item_code');
+        
+        //     $artwork_filelink_temp->client_name    = $request->input('client_no_item_code'); // Matches [client_name]
               
-            $artwork_filelink_temp->description    = $request->input('item_description_no_item_code'); // Matches [description]
-            $artwork_filelink_temp->file_info    = $request->input('item_description_no_item_code'); // Matches [description]
+        //     $artwork_filelink_temp->description    = $request->input('item_description_no_item_code'); // Matches [description]
+        //     $artwork_filelink_temp->file_info    = $request->input('item_description_no_item_code'); // Matches [description]
               
-            // Sizes & Dimensions
-            $artwork_filelink_temp->spread_size    = $request->input('size_spread_no_item_code'); // Matches [spread_size]
-            $artwork_filelink_temp->folded_size    = $request->input('size_folded_no_item_code'); // Matches [folded_size]
+        //     // Sizes & Dimensions
+        //     $artwork_filelink_temp->spread_size    = $request->input('size_spread_no_item_code'); // Matches [spread_size]
+        //     $artwork_filelink_temp->folded_size    = $request->input('size_folded_no_item_code'); // Matches [folded_size]
             
-            $artwork_filelink_temp->spread_h       = $request->input('spread_h_no_item_code');
-            $artwork_filelink_temp->spread_w       = $request->input('spread_w_no_item_code');
-            $artwork_filelink_temp->spread_l       = $request->input('spread_l_no_item_code');
-            $artwork_filelink_temp->folded_h       = $request->input('folded_h_no_item_code');
-            $artwork_filelink_temp->folded_w       = $request->input('folded_w_no_item_code');
-            $artwork_filelink_temp->folded_l       = $request->input('folded_l_no_item_code');
-             //file source
-            $artwork_filelink_temp->file_source  = $request->input('file_source_no_item_code');
-            $artwork_filelink_temp->file_source_other  = $request->input('file_source_other_no_item_code');
-            // Colors & Specs
-            $artwork_filelink_temp->num_of_colors  = $request->input('number_of_colors_no_item_code'); // Matches [num_of_colors]
-            $artwork_filelink_temp->colors         = $request->input('color_no_item_code'); // Matches [colors]
+        //     $artwork_filelink_temp->spread_h       = $request->input('spread_h_no_item_code');
+        //     $artwork_filelink_temp->spread_w       = $request->input('spread_w_no_item_code');
+        //     $artwork_filelink_temp->spread_l       = $request->input('spread_l_no_item_code');
+        //     $artwork_filelink_temp->folded_h       = $request->input('folded_h_no_item_code');
+        //     $artwork_filelink_temp->folded_w       = $request->input('folded_w_no_item_code');
+        //     $artwork_filelink_temp->folded_l       = $request->input('folded_l_no_item_code');
+        //      //file source
+        //     $artwork_filelink_temp->file_source  = $request->input('file_source_no_item_code');
+        //     $artwork_filelink_temp->file_source_other  = $request->input('file_source_other_no_item_code');
+        //     // Colors & Specs
+        //     $artwork_filelink_temp->num_of_colors  = $request->input('number_of_colors_no_item_code'); // Matches [num_of_colors]
+        //     $artwork_filelink_temp->colors         = $request->input('color_no_item_code'); // Matches [colors]
             
-            // JSON fields that exist in your schema
-            $artwork_filelink_temp->image_type     = is_array($request->input('image_type_no_item_code')) ? json_encode($request->input('image_type_no_item_code')) : json_encode([]);
+        //     // JSON fields that exist in your schema
+        //     $artwork_filelink_temp->image_type     = is_array($request->input('image_type_no_item_code')) ? json_encode($request->input('image_type_no_item_code')) : json_encode([]);
             
-            // Status update
-            $artwork_filelink_temp->status         = "For Item Code Creation";
-            // application 
-             $artwork_filelink_temp->application         = $request->input('application_no_item_code');
-          //text specs
-             $artwork_filelink_temp->text_specs         = $request->input('text_specs_no_item_code');
-            // Save updates to AoModel table
-            $artwork_filelink_temp->save();
-            // dd('temp');
-// dd('test');
-        }
+        //     // Status update
+        //     $artwork_filelink_temp->status         = "For Item Code Creation";
+        //     // application 
+        //        // dd('temp');
+             
+        //      $artwork_filelink_temp->application         = $request->input('application_no_item_code');
+        //   //text specs
+        //      $artwork_filelink_temp->text_specs         = $request->input('text_specs_no_item_code');
+        //     // Save updates to AoModel table
+        //     $artwork_filelink_temp->save();
+          
+        // }
+
+        ArtWorkFileLinkTemp::where('rfa_reference', trim($request->input('rfa_reference_no_item_code')))
+        ->update([
+        // Map fields using your exact database column names
+        'item_code'         => $request->input('item_code_no_item_code'),
+        'client_name'       => $request->input('client_no_item_code'), // Matches [client_name]
+        'description'       => $request->input('item_description_no_item_code'), // Matches [description]
+        'file_info'         => $request->input('item_description_no_item_code'), // Matches [description]
+        
+        // Sizes & Dimensions
+        'spread_size'       => $request->input('size_spread_no_item_code'), // Matches [spread_size]
+        'folded_size'       => $request->input('size_folded_no_item_code'), // Matches [folded_size]
+        'spread_h'          => $request->input('spread_h_no_item_code'),
+        'spread_w'          => $request->input('spread_w_no_item_code'),
+        'spread_l'          => $request->input('spread_l_no_item_code'),
+        'folded_h'          => $request->input('folded_h_no_item_code'),
+        'folded_w'          => $request->input('folded_w_no_item_code'),
+        'folded_l'          => $request->input('folded_l_no_item_code'),
+        
+        // File source
+        'file_source'       => $request->input('file_source_no_item_code'),
+        'file_source_other' => $request->input('file_source_other_no_item_code'),
+        
+        // Colors & Specs
+        'num_of_colors'     => $request->input('number_of_colors_no_item_code'), // Matches [num_of_colors]
+        'colors'            => $request->input('color_no_item_code'), // Matches [colors]
+        
+        // JSON fields that exist in your schema
+        'image_type'        => is_array($request->input('image_type_no_item_code')) ? json_encode($request->input('image_type_no_item_code')) : json_encode([]),
+        
+        // Status update
+        'status'            => 'For Item Code Creation',
+        
+        // Application & text specs
+        'application'       => $request->input('application_no_item_code'),
+        'text_specs'        => $request->input('text_specs_no_item_code'),
+    ]);
+
 
    
         // FIX: Pull the email directly from the database record property

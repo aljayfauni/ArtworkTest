@@ -60,7 +60,9 @@ Route::middleware(['auth','check.system.access','force.change.password'])->group
         Route::get('/gd_sv_supplied_list', [App\Http\Controllers\AoFormController::class, 'gd_supervisor_supplied_file'])->name('gd_sv_supplied_list');
 
          Route::post('/aoCreateItemCode', [AoFormController::class,'aoAddedItemCode'])->name('aoCreateItemCode'); //update file status if opened
-        }); 
+        Route::post('/ao_update-supplied-status', [FileVerificationController::class,'updateStatus'])->name('update-supplied-status'); //update file status if opened
+        
+         }); 
         //ao end
     });
 
@@ -153,6 +155,7 @@ Route::post('/gd_update-supplied-status', [FileVerificationController::class,'up
     Route::get('/getActivityLogs', [ActivityLogController::class, 'getActivityLogs'])->name('getActivityLogs');
     Route::get('/getHistoryLogs', [HistoryLogController::class, 'getHistoryLogs'])->name('getHistoryLogs');
     Route::get('/artwork/{id}', [ArtistController::class, 'getViewArtworkById'])->name('artwork');
+    Route::get('/artwork_companion/{id}', [ArtistController::class, 'getViewArtworkByIdCompanion'])->name('artwork_companion');
     Route::post('/artwork/{item_code}/timer', [ArtistController::class, 'toggleTimer'])->name('artwork.timer');//start resume pause stop
     Route::get('/getTimeShareDuration/{id}', [ArtistController::class, 'getShareTimeDuration'])->name('getShareTimeDuration');
      Route::get('/getTimeShareDurationCompanion/{id}', [ArtistController::class, 'getShareTimeDurationCompanion'])->name('getShareTimeDuration');
@@ -182,6 +185,21 @@ Route::post('/pauseRemark/{ref}', [ArtistController::class, 'pauseRemark'])
 Route::get('/dashboard/activity-logs/data', [HomeController::class, 'getDashboardActivityLogsData'])
     ->name('dashboard.activityLogs.data');
   
+
+    Route::post('/artwork/add-companion', [GdController::class, 'addCompanion'])->name('artwork.addCompanion');
+
+//for companion artwork timer
+Route::get('/artwork_companion/{id}',[ArtistController::class, 'getViewArtworkByIdCompanion'])->name('artwork_companion');
+
+Route::post('/artwork/{item_code}/companion-timer', [ArtistController::class, 'toggleCompanionTimer'])->name('artwork.companion.timer');
+
+Route::get('/artwork/{item_code}/companion-timer', [ArtistController::class, 'companionTimerStatus'])->name('artwork.companion.timer.status');
+
+Route::get('/artwork/getTotalHoursSpent/{id}', [ArtistController::class, 'getTotalHoursSpentByArtist_Companion'])->name('artwork.total_hours_spent_artist_n_companion');
+
+Route::post('/saveCustomlog', [ActivityLogController::class, 'saveCustomlog'])->name('saveCustomlog.save');
+
+
             Route::get('/', function () {
         return redirect('/dashboard');
     });

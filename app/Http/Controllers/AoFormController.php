@@ -241,6 +241,9 @@ class AoFormController extends Controller
              ->addColumn('created_at',function($data){
                 return strtoupper($data->created_at);
             })
+             ->addColumn('rfa_reference',function($data){
+                return strtoupper($data->rfa_reference);
+            })
             // ->addColumn('receive_notifications',function($data){
             //     $badge = '<span class="badge badge-'. ($data->receive_notifications == 1? 'success':'danger') .'">' . ($data->receive_notifications == 1? 'Yes':'No') . '</span>';
             //     return $badge;
@@ -513,14 +516,16 @@ public function store_without_itemcode(Request $request)
 
         // Retrieve latest ID once for shared item grouping across batch inserts
         $latestId = (AoModel::max('id') ?? 0) + 1;
-
+     
         foreach ($itemLinks as $index => $itemLink) {
             $sharedLink = $request->input("link.{$index}");
             $clientName = $request->input("client_name.{$index}");
             $currentNumber = $latestId + $index;
+
+               $itemCodes = $request->input("item_code.{$index}");
             // 1. Save primary AoModel record (Model hook generates rfa_reference on save)
             $rfa_file_link = new AoModel();
-            $rfa_file_link->item_id     = $latestId;
+            //  $rfa_file_link->item_code     = $itemCodes;
             $rfa_file_link->ao_user_id = $user->emp_id;
             $rfa_file_link->from_email  = $user->email;
             $rfa_file_link->ao_name     = $user->name;
@@ -540,6 +545,7 @@ public function store_without_itemcode(Request $request)
             $rfa_file_link_temp = new ArtWorkFileLinkTemp();
             $rfa_file_link_temp->rfa_reference = $rfa_file_link->rfa_reference;
             $rfa_file_link_temp->ao_user_id   = $user->emp_id;
+            // $rfa_file_link_temp->item_code =  $itemCodes;
             $rfa_file_link_temp->from_email    = $user->email;
             $rfa_file_link_temp->ao_name       = $user->name;
             $rfa_file_link_temp->file_link     = $sharedLink;

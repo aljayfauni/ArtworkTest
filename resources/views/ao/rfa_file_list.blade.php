@@ -20,7 +20,7 @@
 @section('content')
     <div class="container-fluid pb-3">
         {{-- Card 1: All AO File Link Requests --}}
-        <div class="card card-outline card-dark shadow-sm mb-4">
+        {{-- <div class="card card-outline card-dark shadow-sm mb-4">
             <div class="card-header">
                 <h3 class="card-title font-weight-bold">
                     <i class="fas fa-paper-plane mr-2 text-primary"></i>All AO File Link Requests
@@ -47,7 +47,13 @@
                     <tbody></tbody>
                 </table>
             </div>
-        </div>
+        </div> --}}
+
+              {{-- Include the partial table --}}
+                    @include('partials.tables.rfa_file_list', [
+                        'tableId' => 'FileSendTable',
+                        'title' => 'All AO File Link Requests'
+                    ]) 
 
         {{-- Card 2: Ready For Item Code Creating Artwork --}}
         <div class="card card-outline card-warning shadow-sm mb-4">
@@ -68,7 +74,7 @@
                             <th>Item Code</th>
                             <th>RFA Reference</th>
                             <th>Sender Name</th>
-                            <th>Shared File / Link</th>
+                            {{-- <th>Shared File / Link</th> --}}
                             <th>Date Sent</th>
                             <th>Status</th>
                             <th class="text-right">Actions</th>
@@ -85,12 +91,15 @@
 
 @section('js')
 @include('partials.modal.ao.add_item_code')
+<script src="{{ asset('js/file-send-table.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
+window.artworkDetailRoute = "{{ route('getArtworkFileDetail', ':item_id') }}";
 $(document).ready(function () {
     const csrfToken = '{{ csrf_token() }}';
 
+   initFileSendTable('#FileSendTable', "{{ route('FileSendShowAll') }}");
     // ---------------------------------------------------------
     // TOAST & SESSION ALERTS
     // ---------------------------------------------------------
@@ -205,87 +214,169 @@ $(document).ready(function () {
     // ---------------------------------------------------------
     // DATATABLE 1: ALL AO FILE LINK REQUESTS
     // ---------------------------------------------------------
-    const fileSendTable = $('#FileSendTable').DataTable($.extend({}, commonTableConfig, {
-        ajax: {
-            url: "{{ route('FileSendShowAll') }}",
-            type: 'GET'
-        },
-        columns: [
-            {
-                data: 'item_code',
-                render: function (data) {
-                    return data
-                        ? '<span class="font-weight-bold text-dark">' + data + '</span>'
-                        : '<span class="text-muted">-</span>';
-                }
-            },
-            { data: 'rfa_reference' },
-            { data: 'ao_name' },
-            { data: 'file_link', render: renderFileLink },
-            { data: 'created_at' },
-            { data: 'status', render: renderStatusBadge },
-            {
-                data: 'rfa_reference',
-                orderable: false,
-                searchable: false,
-                className: 'text-right',
-                render: function (data, type, row) {
-                    if (row.status === 'Submitted') {
-                        const editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', data);
-                        return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
-                               '<i class="fas fa-eye mr-1"></i>View</button>';
-                    }
-                    return '<span class="text-muted small">-</span>';
-                }
-            }
-        ]
-    }));
+    // const fileSendTable = $('#FileSendTable').DataTable($.extend({}, commonTableConfig, {
+    //     ajax: {
+    //         url: "{{ route('FileSendShowAll') }}",
+    //         type: 'GET'
+    //     },
+    //     columns: [
+    //         {
+    //             data: 'item_code',
+    //             render: function (data) {
+    //                 return data
+    //                     ? '<span class="font-weight-bold text-dark">' + data + '</span>'
+    //                     : '<span class="text-muted">-</span>';
+    //             }
+    //         },
+    //         { data: 'rfa_reference' },
+    //         { data: 'ao_name' },
+    //         { data: 'file_link', render: renderFileLink },
+    //         { data: 'created_at' },
+    //         { data: 'status', render: renderStatusBadge },
+    //         {
+    //             data: 'rfa_reference',
+    //             orderable: false,
+    //             searchable: false,
+    //             className: 'text-right',
+    //             render: function (data, type, row) {
+    //                 // if (row.status === 'Submitted') {
+    //                     const editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', data);
+    //                     return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
+    //                            '<i class="fas fa-eye mr-1"></i>View</button>';
+    //                 // }
+    //                 // return '<span class="text-muted small">-</span>';
+    //             }
+    //         }
+    //     ]
+    // }));
 
     // ---------------------------------------------------------
     // DATATABLE 2: READY FOR ITEM CODE CREATION
     // ---------------------------------------------------------
-    const readyForItemCodeTable = $('#ReadyForItemCodeTable').DataTable($.extend({}, commonTableConfig, {
-        ajax: {
-            url: "{{ route('showAllReadyForItemCode') }}",
-            type: 'GET'
-        },
-        columns: [
-            {
-                data: 'item_code',
-                render: function (data) {
-                    return data
-                        ? '<span class="font-weight-bold text-dark">' + data + '</span>'
-                        : '<span class="text-muted font-italic">Pending</span>';
-                }
-            },
-            { data: 'rfa_ref' },
-            { data: 'ao_name' },
-            { data: 'file_link', render: renderFileLink },
-            { data: 'created_at' },
-            { data: 'status', render: renderStatusBadge },
-            {
-                data: 'rfa_reference',
-                orderable: false,
-                searchable: false,
-                className: 'text-right',
-                render: function (data, type, row) {
-                    const ref = row.rfa_reference || row.rfa_ref || '';
-                    const addUrl = "{{ route('toAddItemCode', ':item_id') }}".replace(':item_id', ref);
+    // const readyForItemCodeTable = $('#ReadyForItemCodeTable').DataTable($.extend({}, commonTableConfig, {
+    //     ajax: {
+    //         url: "{{ route('showAllReadyForItemCode') }}",
+    //         type: 'GET'
+    //     },
+    //     columns: [
+    //         {
+    //             data: 'item_code',
+    //             render: function (data) {
+    //                 return data
+    //                     ? '<span class="font-weight-bold text-dark">' + data + '</span>'
+    //                     : '<span class="text-muted font-italic">Pending</span>';
+    //             }
+    //         },
+    //         { data: 'rfa_ref' },
+    //         { data: 'ao_name' },
+    //         { data: 'file_link', render: renderFileLink },
+    //         { data: 'created_at' },
+    //         { data: 'status', render: renderStatusBadge },
+    //         {
+    //             data: 'rfa_reference',
+    //             orderable: false,
+    //             searchable: false,
+    //             className: 'text-right',
+    //             render: function (data, type, row) {
+    //                 const ref = row.rfa_reference || row.rfa_ref || '';
+    //                 const addUrl = "{{ route('toAddItemCode', ':item_id') }}".replace(':item_id', ref);
 
-                    if(row.item_code==null){
-                            return '';
-                    }
-                    else{
-                        return '<button type="button" class="btn btn-xs btn-primary btn-add-itemcode" ' +
-                            'data-url="' + addUrl + '" data-rfa="' + ref + '">' +
-                            '<i class="fas fa-plus mr-1"></i>Add Item Code</button>';
-                    }
+    //                 if(row.item_code==null){
+    //                         return '';
+    //                 }
+    //                 else{
+    //                     return '<button type="button" class="btn btn-xs btn-primary btn-add-itemcode" ' +
+    //                         'data-url="' + addUrl + '" data-rfa="' + ref + '">' +
+    //                         '<i class="fas fa-plus mr-1"></i>Add Item Code</button>';
+    //                 }
 
                     
-                }
+    //             }
+    //         }
+    //     ]
+    // }));
+
+    const readyForItemCodeTable = $('#ReadyForItemCodeTable').DataTable($.extend({}, commonTableConfig, {
+    responsive: false,    // Overrides commonTableConfig so '+' button never appears
+    scrollX: false,       // Handled cleanly by Bootstrap's .table-responsive wrapper
+    autoWidth: false,     // Prevents bloated inline widths
+    order: [[3, 'desc']], // Adjusted index to 'created_at' (4th column)
+    ajax: {
+        url: "{{ route('showAllReadyForItemCode') }}",
+        type: 'GET'
+    },
+    columns: [
+        // 1. Item Code (Shows 'Pending' if empty)
+        {
+            data: 'item_code',
+            className: 'text-nowrap',
+            render: function (data) {
+                return data
+                    ? '<span class="font-weight-bold text-dark">' + data + '</span>'
+                    : '<span class="text-muted font-italic">Pending</span>';
             }
-        ]
-    }));
+        },
+        { data: 'rfa_ref', className: 'text-nowrap' },
+        { data: 'ao_name' },
+        { data: 'created_at', className: 'text-nowrap' },
+        { data: 'status', className: 'text-nowrap', render: renderStatusBadge },
+
+        // 6. Unified Action Column: Add Item Code + Split Dropdown (Inspect Link)
+        {
+            data: 'rfa_reference',
+            orderable: false,
+            searchable: false,
+            className: 'text-right text-nowrap',
+            render: function (data, type, row) {
+                const ref = row.rfa_reference || row.rfa_ref || '';
+                const addUrl = "{{ route('toAddItemCode', ':item_id') }}".replace(':item_id', ref);
+
+                // Preserved your exact condition (if item_code == null, hide Add Item Code button)
+                const canAddItemCode = row.item_code != null;
+
+                // Case 1: Both Add Item Code & File Link exist -> Split Dropdown
+                if (canAddItemCode && row.file_link) {
+                    return `
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-xs btn-primary btn-add-itemcode" data-url="${addUrl}" data-rfa="${ref}">
+                                <i class="fas fa-plus mr-1"></i> Add Item Code
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
+                                <span class="sr-only">More Actions</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                                <a class="dropdown-item file-link" href="${row.file_link}" data-id="${row.id}" target="_blank">
+                                    <i class="fas fa-external-link-alt text-info mr-2"></i> Inspect Link
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Case 2: Only Add Item Code is available
+                if (canAddItemCode) {
+                    return `
+                        <button type="button" class="btn btn-xs btn-primary btn-add-itemcode" data-url="${addUrl}" data-rfa="${ref}">
+                            <i class="fas fa-plus mr-1"></i> Add Item Code
+                        </button>
+                    `;
+                }
+
+                // Case 3: Add Item Code is hidden, but File Link exists
+                if (row.file_link) {
+                    return `
+                        <a href="${row.file_link}" class="btn btn-xs btn-outline-info file-link" data-id="${row.id}" target="_blank">
+                            <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
+                        </a>
+                    `;
+                }
+
+                return '';
+            }
+        }
+    ]
+}));
+
 
     // ---------------------------------------------------------
     // OPTIONAL TABLES (INITIALIZED ONLY IF PRESENT IN DOM)
@@ -436,6 +527,7 @@ $(document).ready(function () {
     });
 
     $(document).on('click', '.btn-add-itemcode', function () {
+      
         const targetUrl = $(this).data('url');
         const rfaRef = $(this).data('rfa');
 

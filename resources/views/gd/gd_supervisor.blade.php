@@ -306,15 +306,18 @@
                     <thead>
                         <tr>
                             <th>Item Code</th>
+                            <th>Rfa Ref</th>
                             <th>Client Name</th>
                             <th>Sender Name</th>
                             <th>Shared File/Link</th>
                             <th>Date Sent</th>
                             <th>Status</th>
+                            <th>Assigned To</th>
+                            
                             {{-- <th>Action</th> --}}
-                            <th>Info</th>
+                            {{-- <th>Info</th> --}}
                             <th>Action</th>
-                            <th>View</th>
+                            {{-- <th>View</th> --}}
                         </tr>
                     </thead>
                     <tbody>
@@ -353,8 +356,9 @@
                     <thead>
                         <tr>
                             <th>Item Code</th>
+                            <th>Rfa Ref</th>
                             <th>Client Name</th>
-                            <th>Item Description</th>
+                            {{-- <th>Item Description</th> --}}
                             <th>Sender Name</th>
                             <th>Shared File/Link</th>
                             <th>Date Sent</th>
@@ -395,6 +399,9 @@
 @include('partials.modal.gd.assign_to_artist')
 @include('partials.modal.gd.re_assign_to_artist')
 @include('partials.modal.gd.update_supplied_status')
+{{-- Include Add Companion Modal --}}
+@include('partials.modal.gd.add_companion') 
+
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -460,14 +467,163 @@ $(document).ready(function() {
     });
 });
 
+// var FileSendLinkTable = $('#FileSendTable').DataTable({ 
+//     responsive: false,
+//     lengthChange: true,
+//     autoWidth: true,
+//     serverSide: true,
+//         scrollX: true,
+//     processing: true,
+//     order: [[4, 'desc']],
+//     // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+//     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
+//          '<"row"<"col-md-12"tr>>' +
+//          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
+         
+//     language: {
+//         search: "_INPUT_",
+//         searchPlaceholder: "Search records...",
+//         lengthMenu: "Show _MENU_ entries",
+//         processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>'
+//     },
+//     ajax: {
+//         url: "{{ route('FileRecievedLinkShowAll') }}",
+//         type: 'GET'
+//     },
+//     columns: [
+//         { data: 'item_code' },
+//         { data: 'client_name' },
+//         { data: 'ao_name' },
+
+//         // Shared File / Link Column (Styled as Inspect Link Button)
+//         {
+//             data: 'file_link',
+//             render: function(data, type, row) {
+//                 if (!data) return '<span class="text-muted">N/A</span>';
+
+//                 return `
+//                     <a href="${data}" 
+//                        class="btn btn-xs btn-outline-info file-link" 
+//                        data-id="${row.id}" 
+//                        target="_blank">
+//                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
+//                     </a>
+//                 `;
+//             }
+//         },
+//         { data: 'created_at' },
+
+//         // Restored Original Status Column
+//         { data: 'status' },
+
+//         {
+//             data: 'artwork_details', 
+//             orderable: false, 
+//             searchable: false, 
+//             render: function (data,type,row) {
+               
+//                 var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
+//                 editUrl = editUrl.replace(':item_id', data);
+
+//                 // return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
+//                 //             '<i class="fas fa-edit mr-1"></i> View' +
+//                 //        '</button>';
+
+//                 // if(row.status =="Submitted"){
+//                             return '<button type="button" class="btn btn-xs btn-info view-btn" data-url="' + editUrl + '">' +
+//                                '<i class="fas  mr-1"></i> View Artwork Details' +
+//                            '</button>';
+//                     // }
+//                     //  return '';
+//             }
+//         },
+//         // NEW COLUMN: Dynamic To Assign Column
+//         {
+//             data: null,
+//             orderable: false,
+//             searchable: false,
+
+//             render: function(data, type, row) {
+//                 let artistName = row.is_Assign_to_Artist;
+//                 // console.log(artistName);
+//                 // If an artist is assigned, show their name inside a badge/text
+//                 if (artistName) {
+//                     return ` <button type="button" 
+//                                     class="btn btn-warning btn-sm btn-assign open-re-assign-to-artist-modal" 
+//                                     data-id="${row.item_code}" 
+//                                     data-rfa="${row.rfa_reference}" 
+//                                     data-item-code="${row.item_code ?? ''}">
+//                                 <i class="fas fa-paint-brush mr-1"></i> Re-Assign
+//                             </button>`;
+//                 }
+//                 // if(row.is_verified ===true || row.is_verified ==1){
+//                     return `
+//                             <button type="button" 
+//                                     class="btn btn-primary btn-sm btn-assign open-assign-to-artist-modal" 
+//                                     data-id="${row.item_code}" 
+//                                     data-rfa="${row.rfa_reference}" 
+//                                     data-item-code="${row.item_code ?? ''}">
+//                                 <i class="fas fa-paint-brush mr-1"></i> Assign To Artist
+//                             </button>
+//                         `;
+//                 // }
+//                 return '<span class="text-muted">-</span>';    
+
+//             // If not assigned, render the "Assign To Artist" modal trigger button
+            
+//             },
+
+            
+            
+//         },
+//         {
+//             data: null,
+//             orderable: false,
+//             searchable: false,
+
+//             render: function(data, type, row) {
+//                 // If an artist is assigned, show their name inside a badge/text
+         
+//                 if(row.is_verified ===true || row.is_verified ==1){
+//                     return `
+                       
+
+//                         <a href="${"{{ route('artwork', ':id') }}".replace(':id', row.item_code)}" 
+//        class="btn btn-xs btn-outline-info " 
+//        data-id="${row.item_code}" 
+//        target="_blank">
+//         <i class="fas fa-eye mr-1"></i> Check Artwork
+//     </a>
+
+// <a href="${"{{ route('timeline', ':id') }}".replace(':id', row.item_code)}" 
+//        class="btn btn-xs btn-outline-info " 
+//        data-id="${row.item_code}" 
+//        target="_blank">
+//         <i class="fas fa-eye mr-1"></i> View TimeLine
+//     </a>
+//                         `;
+//                 }
+//                 return '<span class="text-muted">-</span>';    
+
+//             // If not assigned, render the "Assign To Artist" modal trigger button
+            
+//             }
+//         },
+        
+//     ]
+// });
+$(document).on('show.bs.dropdown', '#notification-dropdown-root', function() {
+       FileSendLinkTable.ajax.reload(null, false);
+});
 var FileSendLinkTable = $('#FileSendTable').DataTable({
-    responsive: true,
+    responsive: false,
+    scrollX: false,       // Handled cleanly by Bootstrap's .table-responsive wrapper
+    autoWidth: false,     // Prevents DataTables from calculating bloated inline widths
     lengthChange: true,
-    autoWidth: false,
     serverSide: true,
     processing: true,
-    order: [[4, 'desc']],
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+    order: [[3, 'desc']], // Updated index to 'created_at' (4th column)
+    
     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
          '<"row"<"col-md-12"tr>>' +
          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
@@ -483,232 +639,310 @@ var FileSendLinkTable = $('#FileSendTable').DataTable({
         type: 'GET'
     },
     columns: [
-        { data: 'item_code' },
+        // 1. Clickable Item Code (Direct shortcut to Details)
+        { 
+            data: 'item_code', 
+            className: 'font-weight-bold text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
+             { 
+            data: 'rfa_reference', 
+            className: 'font-weight-bold text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
+        // { data: 'rfa_reference' },
         { data: 'client_name' },
         { data: 'ao_name' },
-
-        // Shared File / Link Column (Styled as Inspect Link Button)
         {
-            data: 'file_link',
-            render: function(data, type, row) {
+             data: 'file_link',
+             render: function(data, type, row) {
                 if (!data) return '<span class="text-muted">N/A</span>';
 
                 return `
-                    <a href="${data}" 
+                     <a href="${data}" 
                        class="btn btn-xs btn-outline-info file-link" 
                        data-id="${row.id}" 
                        target="_blank">
                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
-                    </a>
-                `;
+                     </a>
+                 `;
             }
         },
-        { data: 'created_at' },
-
-        // Restored Original Status Column
-        { data: 'status' },
-
-            //     {
-            // data: null,
-            // orderable: false,
-            // searchable: false,
-
-            // render: function(data,type,row) {
-            //     let artistName = row.is_Assign_to_Artist;
-          
-              
-            
-            //         return `
-            //                 <button type="button" 
-            //                         class="btn btn-warning btn-sm open-status-modal" 
-            //                         data-id="${row.rfa_reference}" 
-            //                         data-item-code="${row.item_code ?? ''}"
-            //                          data-rfa-reference="${row.rfa_reference}"
-            //                          data-item-desc="${row.file_info}"
-            //                             data-client-name="${row.client_name}"
-            //                         >
-            //                     <i class="fas fa-edit mr-1"></i> Update Status
-            //                 </button>
-            //             `;
-
-            //              return `
-            //                 <button type="button" 
-            //                         class="btn btn-warning btn-sm btn-gd-assess" 
-            //                         data-id="${row.rfa_reference}" 
-            //                         data-item-code="${row.item_code ?? ''}"
-            //                          data-rfa-reference="${row.rfa_reference}"
-            //                          data-item-desc="${row.file_info}"
-            //                             data-client-name="${row.client_name}"
-            //                         >
-            //                     <i class="fas fa-edit mr-1"></i> Assess Supplied File
-            //                 </button>
-            //             `;
-
-            // // If not assigned, render the "Assign To Artist" modal trigger button
-            
-            // },
-
-            
-            
-            // },
-
-            // Restored Original Action Buttons (Verify & Specs)
-        //     {
-        //         data: null,
-        //         orderable: false,
-        //         searchable: false,
-        //     render: function(data, type, row) {
-        //     // 1. Convert values to Booleans (handles true/false, "1"/"0", 1/0)
-        //     let isVerified =  row.is_verified ;
-        //     let isAoApprove = row.is_Ao_Approve;
-
+        { data: 'created_at', className: 'text-nowrap' },
         
+        // 5. Status Badge
+        // { 
+        
+        //     data: 'status',
+        //     className: 'text-nowrap',
+        //     render: function(data, type, row) {
+        //         let badgeClass = 'badge-secondary';
+        //         if (data === 'GD Assess' || data === 'Submitted') badgeClass = 'badge-info';
+        //         if (data === 'For Revision') badgeClass = 'badge-warning';
+        //         if (data === 'Assigned To Artist') badgeClass = 'badge-primary';
 
-        //     // 2. Default state: Supplied File
-        //     let btnText = "Supplied File";
-        //     let btnClass = "btn-secondary";
-        //     let btnIcon = "fa-file-alt";
-        //     let disabled = "";
+        //         // Using <p> with mb-1 (or mb-0) to prevent extra bottom margins inside the table cell
+        //         let artistBadge = row.is_Assign_to_Artist 
+        //             ? `<p class="badge badge-dark px-2 py-1 mb-1">${row.is_Assign_to_Artist}</p>` 
+        //             : '';
 
-        //     // 3. Conditional states
-        //     if ( isVerified) {
-        //         btnText = "Supplied Verified";
-        //         btnClass = "btn-success";
-        //         btnIcon = "fa-check";
-        //         disabled = "";
-        //     } else if (isAoApprove && !isVerified) {
-        //         btnText = "Supplied Submitted";
-        //         btnClass = "btn-primary";
-        //         btnIcon = "fa-paper-plane";
+        //         let companionBadge = row.has_companions_artists 
+        //             ? `<p class="mb-0">companion: <span class="badge badge-secondary px-2 py-1">${row.has_companions_artists}</span></p>` 
+        //             : '';
+
+        //         return `
+        //             <p class="badge ${badgeClass} px-2 py-1 mb-1">${data}</p>
+        //             ${artistBadge}
+        //             ${companionBadge}
+        //         `;
         //     }
 
-        //     // 4. Specifications Button logic
-        //     let is_specification_exist = row.is_specification_exist; 
-        //     let specClass = "btn-success";
-        //     let specText  = "Specifications";
-        //     let specIcon  = "fa-check";
 
-        //     // return `
-        //     //     <div class="btn-group btn-group-sm" role="group"> 
-        //     //         <!-- Verify Button --> 
-        //     //         <button type="button" class="btn ${btnClass} btn-verify mr-1" data-id="${row.id}" data-client="${row.client_name ?? ''}" data-rfaReference="${row.rfa_reference}" title="${btnText}" ${disabled}> 
-        //     //             <i class="fas ${btnIcon} mr-1"></i> ${btnText} 
-        //     //         </button> 
-        //     //         <!-- Specifications Button 
-        //     //         <button type="button" class="btn ${specClass} btn-specifications" data-id="${row.id}" data-itemcode="${row.item_code ?? ''}" title="${specText}"> 
-        //     //             <i class="fas ${specIcon} mr-1"></i> ${specText} 
-        //     //         </button>  -->
-        //     //     </div>
-        //     // `;
-        // }
         // },
-
-                   {
-            data: 'artwork_details', 
-            orderable: false, 
-            searchable: false, 
-            render: function (data,type,row) {
-               
-                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
-                editUrl = editUrl.replace(':item_id', data);
-
-                // return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
-                //             '<i class="fas fa-edit mr-1"></i> View' +
-                //        '</button>';
-
-                // if(row.status =="Submitted"){
-                            return '<button type="button" class="btn btn-xs btn-info view-btn" data-url="' + editUrl + '">' +
-                               '<i class="fas  mr-1"></i> View Artwork Details' +
-                           '</button>';
-                    // }
-                    //  return '';
-            }
-        },
-        // NEW COLUMN: Dynamic To Assign Column
-        {
-            data: null,
-            orderable: false,
-            searchable: false,
-
-            render: function(data, type, row) {
-                let artistName = row.is_Assign_to_Artist;
-                // console.log(artistName);
-                // If an artist is assigned, show their name inside a badge/text
-                if (artistName) {
-                    return ` <button type="button" 
-                                    class="btn btn-warning btn-sm btn-assign open-re-assign-to-artist-modal" 
-                                    data-id="${row.item_code}" 
-                                    data-rfa="${row.rfa_reference}" 
-                                    data-item-code="${row.item_code ?? ''}">
-                                <i class="fas fa-paint-brush mr-1"></i> Re-Assign
-                            </button>`;
-                }
-                // if(row.is_verified ===true || row.is_verified ==1){
-                    return `
-                            <button type="button" 
-                                    class="btn btn-primary btn-sm btn-assign open-assign-to-artist-modal" 
-                                    data-id="${row.item_code}" 
-                                    data-rfa="${row.rfa_reference}" 
-                                    data-item-code="${row.item_code ?? ''}">
-                                <i class="fas fa-paint-brush mr-1"></i> Assign To Artist
-                            </button>
-                        `;
-                // }
-                return '<span class="text-muted">-</span>';    
-
-            // If not assigned, render the "Assign To Artist" modal trigger button
-            
-            },
-
-            
-            
-        },
-        {
-            data: null,
-            orderable: false,
-            searchable: false,
-
-            render: function(data, type, row) {
-                // If an artist is assigned, show their name inside a badge/text
-         
-                if(row.is_verified ===true || row.is_verified ==1){
-                    return `
-                       
-
-                        <a href="${"{{ route('artwork', ':id') }}".replace(':id', row.item_code)}" 
-       class="btn btn-xs btn-outline-info " 
-       data-id="${row.item_code}" 
-       target="_blank">
-        <i class="fas fa-eye mr-1"></i> Check Artwork
-    </a>
-
-<a href="${"{{ route('timeline', ':id') }}".replace(':id', row.item_code)}" 
-       class="btn btn-xs btn-outline-info " 
-       data-id="${row.item_code}" 
-       target="_blank">
-        <i class="fas fa-eye mr-1"></i> View TimeLine
-    </a>
-                        `;
-                }
-                return '<span class="text-muted">-</span>';    
-
-            // If not assigned, render the "Assign To Artist" modal trigger button
-            
-            }
-        },
         
+            { 
+    data: 'status', 
+    className: 'text-nowrap', 
+    render: function(data, type, row) { 
+        let badgeClass = 'badge-secondary'; 
+        if (data === 'GD Assess' || data === 'Submitted') badgeClass = 'badge-info'; 
+        if (data === 'For Revision') badgeClass = 'badge-warning'; 
+        if (data === 'Assigned To Artist') badgeClass = 'badge-primary'; 
+            if (data === 'Good To Print') badgeClass = 'badge-success'; 
+
+        return `<p class="badge ${badgeClass} px-2 py-1 mb-0">${data}</p>`; 
+    } 
+},
+{ 
+    data: 'is_Assign_to_Artist', 
+    className: 'text-nowrap',
+    render: function(data, type, row) {
+        let artistBadge = data 
+            ? `<p class="badge badge-primary px-2 py-1 mb-1">${data}</p>` 
+            : '';
+            
+        let companionBadge = row.has_companions_artists 
+            ? `<p class="mb-0"><span class="badge badge-success px-2 py-1">${row.has_companions_artists}</span></p>` 
+            : '';
+
+        // Returns both stacked, or a dash if neither exists
+        return (artistBadge || companionBadge) ? `${artistBadge} ${companionBadge}` : '-';
+    }
+},
+
+
+        // 6. Unified Action Column: Clear Primary Button + Secondary Dropdown
+              // 6. Unified Action Column: Clear Primary Button + Secondary Dropdown
+        {
+            data: null,
+            orderable: false,
+            searchable: false,
+            className: 'text-right text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.artwork_details);
+                var artworkUrl = "{{ route('artwork', ':id') }}".replace(':id', row.item_code);
+                var timelineUrl = "{{ route('timeline', ':id') }}".replace(':id', row.item_code);
+                console.log('artist',row );
+                
+                // Assign / Re-Assign option
+                let assignItem = row.is_Assign_to_Artist 
+                    ? `<a class="dropdown-item open-re-assign-to-artist-modal" href="javascript:void(0)" data-id="${row.item_code}" data-rfa="${row.rfa_reference}" data-item-code="${row.item_code ?? ''}">
+                           <i class="fas fa-paint-brush text-warning mr-2"></i> 
+                           Re-Assign  ->
+                       </a>`
+                    : `<a class="dropdown-item open-assign-to-artist-modal" href="javascript:void(0)" data-id="${row.item_code}" data-rfa="${row.rfa_reference}" data-item-code="${row.item_code ?? ''}">
+                           <i class="fas fa-paint-brush text-primary mr-2"></i> Assign To Artist
+                       </a>`;
+
+                // Add Companion option
+                let companionItem = `
+                    <a class="dropdown-item open-add-companion-modal" 
+                       href="javascript:void(0)" 
+                       data-item-code="${row.item_code ?? ''}" 
+                       data-rfa="${row.rfa_reference ?? ''}">
+                        <i class="fas fa-user-plus text-success mr-2"></i> Add Companion
+                    </a>`;
+
+                // Shared File / Link option
+                let fileItem = row.file_link
+                    ? `<a class="dropdown-item file-link" href="${row.file_link}" data-id="${row.id}" target="_blank">
+                           <i class="fas fa-external-link-alt text-info mr-2"></i> Inspect Link
+                       </a>`
+                    : '';
+
+                // Verified Artwork & Timeline options
+                let verifiedItems = (row.is_verified === true || row.is_verified == 1)
+                    ? `<div class="dropdown-divider"></div>
+                       <a class="dropdown-item" href="${artworkUrl}" data-id="${row.item_code}" target="_blank">
+                           <i class="fas fa-eye text-info mr-2"></i> Go To Artwork
+                       </a>
+                       <a class="dropdown-item" href="${timelineUrl}" data-id="${row.item_code}" target="_blank">
+                           <i class="fas fa-history text-secondary mr-2"></i> View Timeline
+                       </a>`
+                    : '';
+
+                return `
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-xs btn-primary view-btn" data-url="${editUrl}">
+                            Review Details <i class="fas fa-arrow-right ml-1"></i>
+                        </button>
+                        <button type="button" class="btn btn-xs btn-outline-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <span class="sr-only">More Actions</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                       ${assignItem}
+    ${row.is_Assign_to_Artist ? companionItem : ''}
+    ${fileItem}
+    ${verifiedItems}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
     ]
 });
 
 //no item code 
+// var FileSendLinkTable = $('#FileSendTable_NoItemCode').DataTable({
+//     responsive: false,
+//     lengthChange: true,
+//     autoWidth: false,
+//     serverSide: true,
+//     processing: true,
+//     order: [[4, 'desc']],
+//     // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+//     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
+//          '<"row"<"col-md-12"tr>>' +
+//          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
+         
+//     language: {
+//         search: "_INPUT_",
+//         searchPlaceholder: "Search records...",
+//         lengthMenu: "Show _MENU_ entries",
+//         processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>'
+//     },
+//     ajax: {
+//         url: "{{ route('FileRecievedLinkShowAllNoItemCode') }}",
+//         type: 'GET'
+//     },
+//     columns: [
+//         { data: 'item_code' },
+//         { data: 'client_name' },
+//          { data: 'file_info' },
+//         { data: 'ao_name' },
+
+//         // Shared File / Link Column (Styled as Inspect Link Button)
+//         {
+//             data: 'file_link',
+//             render: function(data, type, row) {
+//                 if (!data) return '<span class="text-muted">N/A</span>';
+
+//                 return `
+//                     <a href="${data}" 
+//                        class="btn btn-xs btn-outline-info file-link" 
+//                        data-id="${row.id}" 
+//                        target="_blank">
+//                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
+//                     </a>
+//                 `;
+//             }
+//         },
+//         { data: 'created_at' },
+
+//         // Restored Original Status Column
+//         { data: 'status' },
+
+//         // Restored Original Action Buttons (Verify & Specs)
+// //         {
+// //             data: null,
+// //             orderable: false,
+// //             searchable: false,
+// //     render: function(data, type, row) {
+// //     let isVerified = row.is_verified;
+// //     let isAoApprove = row.is_Ao_Approve;
+// //     let is_rfa_reference_exist = row.is_rfa_reference_exist;
+// //     let isAssessed = row.is_assessed; // Galing sa history_logs check
+// // // console.log(isAssessed);
+// //     let rfaClass = "btn-primary";
+// //     let rfaText  = "Start To Assess";
+// //     let rfaIcon  = "fa-pencil";
+// //     let disabled = "";
+
+// //     if (is_rfa_reference_exist) {
+// //         // 1st Priority: Na-submit na ang file supplied
+// //         rfaText  = "File Supplied Submitted";
+// //         rfaClass = "btn-success";
+// //         rfaIcon  = "fa-paper-plane";
+// //     } else if (isAssessed) {
+// //         // 2nd Priority: Hindi pa submitted, pero nabuksan/na-assess na dati sa logs
+// //         rfaText  = "Re-Assess";
+// //         rfaClass = "btn-warning";
+// //         rfaIcon  = "fa-redo";
+// //     } else {
+// //         // 3rd Priority: Bagong-bago, hindi pa nabubuksan
+// //         rfaText  = "Start To Assess";
+// //         rfaClass = "btn-primary";
+// //         rfaIcon  = "fa-pencil";
+// //     }
+
+// //     if (!isAoApprove && isVerified) {
+// //         disabled = "disabled";
+// //     }
+
+// //     return `
+// //         <div class="btn-group btn-group-sm" role="group"> 
+// //             <button type="button" class="btn ${rfaClass} btn-assess mr-1" data-id="${row.id}" data-rfareference="${row.rfa_reference}" data-client="${row.client_name ?? ''}" title="${rfaText}" ${disabled}> 
+// //                 <i class="fas ${rfaIcon} mr-1"></i> ${rfaText} 
+// //             </button> 
+// //         </div> 
+// //     `;
+// // }
+
+// //         },
+
+//            {
+//             data: 'action', 
+//             orderable: false, 
+//             searchable: false, 
+//             render: function (data,type,row) {
+               
+//                 var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
+//                 editUrl = editUrl.replace(':item_id', data);
+
+//                 // return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
+//                 //             '<i class="fas fa-edit mr-1"></i> View' +
+//                 //        '</button>';
+
+//                 // if(row.status =="Submitted"){
+//                             return '<button type="button" class="btn btn-xs btn-info view-btn" data-url="' + editUrl + '">' +
+//                                '<i class="fas fa-edit mr-1"></i> View' +
+//                            '</button>';
+//                     // }
+//                     //  return '';
+//             }
+//         }
+      
+//     ]
+// });
+
+
+
 var FileSendLinkTable = $('#FileSendTable_NoItemCode').DataTable({
-    responsive: true,
+    responsive: false,
+    scrollX: false,       // Handled cleanly by Bootstrap's .table-responsive wrapper
+    autoWidth: false,     // Prevents bloated inline widths
     lengthChange: true,
-    autoWidth: false,
     serverSide: true,
     processing: true,
-    order: [[4, 'desc']],
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+    order: [[4, 'desc']], // 'created_at' is at index 4 (5th column)
+    
     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
          '<"row"<"col-md-12"tr>>' +
          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
@@ -724,112 +958,109 @@ var FileSendLinkTable = $('#FileSendTable_NoItemCode').DataTable({
         type: 'GET'
     },
     columns: [
-        { data: 'item_code' },
-        { data: 'client_name' },
-         { data: 'file_info' },
-        { data: 'ao_name' },
-
-        // Shared File / Link Column (Styled as Inspect Link Button)
-        {
-            data: 'file_link',
+        // 1. Clickable Item Code (Direct shortcut to Details)
+        { 
+            data: 'item_code', 
+            className: 'font-weight-bold text-nowrap',
             render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.action);
+                let label = data ? data : 'No Item Code';
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${label}</a>`;
+            }
+        },
+            { 
+            data: 'rfa_reference', 
+            className: 'font-weight-bold text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
+        { data: 'client_name' },
+        // { data: 'file_info' },
+        { data: 'ao_name' },
+        {
+             data: 'file_link',
+             render: function(data, type, row) {
                 if (!data) return '<span class="text-muted">N/A</span>';
 
                 return `
-                    <a href="${data}" 
+                     <a href="${data}" 
                        class="btn btn-xs btn-outline-info file-link" 
                        data-id="${row.id}" 
                        target="_blank">
                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
-                    </a>
-                `;
+                     </a>
+                 `;
             }
         },
-        { data: 'created_at' },
+        { data: 'created_at', className: 'text-nowrap' },
 
-        // Restored Original Status Column
-        { data: 'status' },
+        // 6. Status Badge
+        { 
+            data: 'status', 
+            className: 'text-nowrap',
+            render: function(data) {
+                let badgeClass = 'badge-secondary';
+                if (data === 'GD Assess' || data === 'Submitted') badgeClass = 'badge-info';
+                if (data === 'For Revision') badgeClass = 'badge-warning';
+                if (data === 'Assigned To Artist') badgeClass = 'badge-primary';
+                return `<span class="badge ${badgeClass} px-2 py-1">${data}</span>`;
+            }
+        },
 
-        // Restored Original Action Buttons (Verify & Specs)
-//         {
-//             data: null,
-//             orderable: false,
-//             searchable: false,
-//     render: function(data, type, row) {
-//     let isVerified = row.is_verified;
-//     let isAoApprove = row.is_Ao_Approve;
-//     let is_rfa_reference_exist = row.is_rfa_reference_exist;
-//     let isAssessed = row.is_assessed; // Galing sa history_logs check
-// // console.log(isAssessed);
-//     let rfaClass = "btn-primary";
-//     let rfaText  = "Start To Assess";
-//     let rfaIcon  = "fa-pencil";
-//     let disabled = "";
-
-//     if (is_rfa_reference_exist) {
-//         // 1st Priority: Na-submit na ang file supplied
-//         rfaText  = "File Supplied Submitted";
-//         rfaClass = "btn-success";
-//         rfaIcon  = "fa-paper-plane";
-//     } else if (isAssessed) {
-//         // 2nd Priority: Hindi pa submitted, pero nabuksan/na-assess na dati sa logs
-//         rfaText  = "Re-Assess";
-//         rfaClass = "btn-warning";
-//         rfaIcon  = "fa-redo";
-//     } else {
-//         // 3rd Priority: Bagong-bago, hindi pa nabubuksan
-//         rfaText  = "Start To Assess";
-//         rfaClass = "btn-primary";
-//         rfaIcon  = "fa-pencil";
-//     }
-
-//     if (!isAoApprove && isVerified) {
-//         disabled = "disabled";
-//     }
-
-//     return `
-//         <div class="btn-group btn-group-sm" role="group"> 
-//             <button type="button" class="btn ${rfaClass} btn-assess mr-1" data-id="${row.id}" data-rfareference="${row.rfa_reference}" data-client="${row.client_name ?? ''}" title="${rfaText}" ${disabled}> 
-//                 <i class="fas ${rfaIcon} mr-1"></i> ${rfaText} 
-//             </button> 
-//         </div> 
-//     `;
-// }
-
-//         },
-
-           {
+        // 7. Unified Action Column: Clear Primary Button + Secondary Dropdown
+        {
             data: 'action', 
             orderable: false, 
-            searchable: false, 
-            render: function (data,type,row) {
-               
-                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
-                editUrl = editUrl.replace(':item_id', data);
+            searchable: false,
+            className: 'text-right text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', data);
 
-                // return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
-                //             '<i class="fas fa-edit mr-1"></i> View' +
-                //        '</button>';
+                // If there is a shared file link, wrap Review Details + Inspect Link in a split dropdown
+                if (row.file_link) {
+                    return `
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-xs btn-primary view-btn" data-url="${editUrl}">
+                                Review Details <i class="fas fa-arrow-right ml-1"></i>
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <span class="sr-only">More Actions</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                                <a class="dropdown-item file-link" href="${row.file_link}" data-id="${row.id}" target="_blank">
+                                    <i class="fas fa-external-link-alt text-info mr-2"></i> Inspect Link
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }
 
-                // if(row.status =="Submitted"){
-                            return '<button type="button" class="btn btn-xs btn-info view-btn" data-url="' + editUrl + '">' +
-                               '<i class="fas fa-edit mr-1"></i> View' +
-                           '</button>';
-                    // }
-                    //  return '';
+                // If there is no file_link, show just the clean primary button without an empty dropdown arrow
+                return `
+                    <button type="button" class="btn btn-xs btn-primary view-btn" data-url="${editUrl}">
+                        Review Details <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                `;
             }
         }
-      
     ]
 });
 
+
+$(window).on('pageshow', function(event) {
+    if (event.originalEvent.persisted || (typeof Swal !== 'undefined' && Swal.isVisible())) {
+        Swal.close();
+    }
+});
 $('#FileSendTable_NoItemCode').on('click', '.view-btn', function() {
     var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
 
     // Step 1: Show confirmation choice prompt
     Swal.fire({
-        title: 'Are you sure?',
-        text: "Do you want to open and view this artwork file record?",
+        title: 'Open and View This Artwork File Record?',
+        text: "",
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',
@@ -837,25 +1068,19 @@ $('#FileSendTable_NoItemCode').on('click', '.view-btn', function() {
         confirmButtonText: 'Yes, proceed!',
         cancelButtonText: 'Cancel'
     }).then((result) => {
-        if (result.isConfirmed) {
-            
-            // Step 2: Show native SweetAlert loading screen feedback while routing transfers pages
+  if (result.isConfirmed) {
             Swal.fire({
                 title: 'Loading...',
                 text: 'Please wait while we redirect you.',
                 allowOutsideClick: false,
-                allowEscapeKey: false,
-                allowEnterKey: false,
-                didOpen: () => {
-                    Swal.showLoading(); 
-                }
+                didOpen: () => { Swal.showLoading(); }
             });
-
-            // Step 3: Shift pages to the edit view
             window.location.href = targetUrl;
         }
     });
 });
+
+
 $('#FileSendTable').on('click', '.view-btn', function() {
     var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
 

@@ -316,20 +316,42 @@ class GdController extends Controller
        
     }
 
-    public function updateFileStatus(Request $request)
+//     public function updateFileStatus(Request $request)
+// {
+//     $record = AoModel::findOrFail($request->id);
+    
+//     // $record->status = $request->status;
+//     if (blank($record->is_opened)) {
+//     $record->is_opened = now();
+//     }
+
+//         if (!empty($record->status)) {
+//             $record->status = $record->status;
+//     }
+
+//     $record->save();
+
+//     return response()->json([
+//         'success' => true
+//     ]);
+// }
+
+public function updateFileStatus(Request $request) 
 {
     $record = AoModel::findOrFail($request->id);
 
-    $record->status = $request->status;
     if (blank($record->is_opened)) {
-    $record->is_opened = now();
+        $record->is_opened = now();
+    }
+
+    // Only update status if the column is currently empty
+    if (blank($record->status)) {
+        $record->status = $request->status;
     }
 
     $record->save();
 
-    return response()->json([
-        'success' => true
-    ]);
+    return response()->json(['message' => 'Status updated successfully']);
 }
 
     public function store(Request $request)

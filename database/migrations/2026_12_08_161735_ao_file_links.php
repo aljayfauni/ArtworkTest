@@ -64,12 +64,12 @@ return new class extends Migration
         $table->integer('num_of_colors')->nullable();
         $table->string('image_type', 100)->nullable();
         $table->string('client_name', 255)->nullable();
-        $table->decimal('spread_h', 8, 2)->nullable();
-        $table->decimal('spread_w', 8, 2)->nullable();
-        $table->decimal('spread_l', 8, 2)->nullable();
-        $table->decimal('folded_h', 8, 2)->nullable();
-        $table->decimal('folded_w', 8, 2)->nullable();
-        $table->decimal('folded_l', 8, 2)->nullable();
+        $table->string('spread_h', 8, 2)->nullable();
+        $table->string('spread_w', 8, 2)->nullable();
+        $table->string('spread_l', 8, 2)->nullable();
+        $table->string('folded_h', 8, 2)->nullable();
+        $table->string('folded_w', 8, 2)->nullable();
+        $table->string('folded_l', 8, 2)->nullable();
 
         // Audit & Assignments
         $table->string('created_by', 100)->nullable();
@@ -79,7 +79,7 @@ return new class extends Migration
 
         // References & Additional Specs
 
-         $table->string('with_lsd', 500)->nullable();
+        $table->string('with_lsd', 500)->nullable();
         $table->string('rfa_reference', 100)->nullable();
         $table->string('application', 255)->nullable();
         $table->string('file_source', 255)->nullable();
@@ -87,6 +87,7 @@ return new class extends Migration
         $table->text('other_specs1')->nullable();
         $table->text('other_specs2')->nullable();
         $table->text('other_specs3')->nullable();
+        $table->text('text_specs')->nullable();
         $table->text('text_specs')->nullable();
         $table->text('action_taken')->nullable();
         $table->text('gd_assess')->nullable();

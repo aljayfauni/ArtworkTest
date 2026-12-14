@@ -451,7 +451,7 @@
                                 <th>Status</th>
                                 {{-- <th>View</th> --}}
                                 <th>Action</th>
-                                <th>Check ArtWork</th>
+                                {{-- <th>Check ArtWork</th> --}}
                             </tr>
                         </thead>
                         <tbody>
@@ -503,16 +503,19 @@
 
 //fetch fileSend Table
 
-
+$(document).on('show.bs.dropdown', '#notification-dropdown-root', function() {
+       FileSendLinkTable.ajax.reload(null, false);
+});
 
 var FileSendLinkTable = $('#FileSendTable').DataTable({
-    responsive: true,
+    responsive: false,    // Disables the '+' toggle icon
+    scrollX: false,       // Handled cleanly by Bootstrap's .table-responsive wrapper
+    autoWidth: false,     // Prevents bloated inline column widths
     lengthChange: true,
-    autoWidth: false,
     serverSide: true,
     processing: true,
-    order: [[4, 'desc']],
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+    order: [[4, 'desc']], // 'created_at' is at index 4 (5th column)
+    
     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
          '<"row"<"col-md-12"tr>>' +
          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
@@ -528,115 +531,138 @@ var FileSendLinkTable = $('#FileSendTable').DataTable({
         type: 'GET'
     },
     columns: [
-        { data: 'item_code' },
+        // 1. Clickable Item Code (Direct shortcut to View Specs)
+        { 
+            data: 'item_code', 
+            className: 'font-weight-bold text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary edit-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
         { data: 'client_name' },
         { data: 'ao_name' },
-          { data: 'rfa_reference' },
-
-        // Shared File / Link Column (Styled as Inspect Link Button)
+        { data: 'rfa_reference', className: 'text-nowrap' },
         {
-            data: 'file_link',
-            render: function(data, type, row) {
+             data: 'file_link',
+             render: function(data, type, row) {
                 if (!data) return '<span class="text-muted">N/A</span>';
 
                 return `
-                    <a href="${data}" 
+                     <a href="${data}" 
                        class="btn btn-xs btn-outline-info file-link" 
                        data-id="${row.id}" 
                        target="_blank">
                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
-                    </a>
+                     </a>
+                 `;
+            }
+        },
+        { data: 'created_at', className: 'text-nowrap' },
+
+        // 6. Status Badge
+        // { 
+        //     data: 'status', 
+        //     className: 'text-nowrap',
+        //     render: function(data) {
+        //         let badgeClass = 'badge-secondary';
+        //         if (data === 'GD Assess' || data === 'Submitted') badgeClass = 'badge-info';
+        //         if (data === 'For Revision') badgeClass = 'badge-warning';
+        //         if (data === 'Assigned To Artist') badgeClass = 'badge-primary';
+        //         return `<span class="badge ${badgeClass} px-2 py-1">${data}</span>`;
+        //     }
+        // },
+              { 
+        
+            data: 'status',
+            className: 'text-nowrap',
+            render: function(data, type, row) {
+                let badgeClass = 'badge-secondary';
+                if (data === 'GD Assess' || data === 'Submitted') badgeClass = 'badge-info';
+                if (data === 'For Revision') badgeClass = 'badge-warning';
+                if (data === 'Assigned To Artist') badgeClass = 'badge-primary';
+
+                // Using <p> with mb-1 (or mb-0) to prevent extra bottom margins inside the table cell
+                let artistBadge = row.is_Assign_to_Artist 
+                    ? `<p class="badge badge-dark px-2 py-1 mb-1">${row.is_Assign_to_Artist}</p>` 
+                    : '';
+
+                let companionBadge = row.has_companions_artists 
+                    ? `<p class="mb-0">companion: <span class="badge badge-secondary px-2 py-1">${row.has_companions_artists}</span></p>` 
+                    : '';
+
+                return `
+                    <p class="badge ${badgeClass} px-2 py-1 mb-1">${data}</p>
+                    ${artistBadge}
+                    ${companionBadge}
                 `;
             }
+
+
         },
-        { data: 'created_at' },
 
-        // Restored Original Status Column
-        { data: 'status' },
-
-               {
+        // 7. Unified Action Column: View Specs + Split Dropdown (Inspect Link, Check Artwork, View Timeline)
+        {
             data: 'rfa_reference', 
             orderable: false, 
-            searchable: false, 
-            render: function (data) {
-               
-                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
-                editUrl = editUrl.replace(':item_id', data);
-
-                return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
-                            '<i class="fas fa-eye mr-1"></i> View Specs' +
-                       '</button>';
-            }
-        
-
-        },
-        // NEW COLUMN: Dynamic To Assign Column
-        // {
-        //     data: null,
-        //     orderable: false,
-        //     searchable: false,
-
-        //     render: function(data,type,row) {
-        //         let artistName = row.is_Assign_to_Artist;
-          
-              
-            
-        //             return `
-        //                     <button type="button" 
-        //                             class="btn btn-warning btn-sm open-status-modal" 
-        //                             data-id="${row.rfa_reference}" 
-        //                             data-item-code="${row.item_code ?? ''}"
-        //                              data-rfa-reference="${row.rfa_reference}"
-        //                              data-item-desc="${row.file_info}"
-        //                                 data-client-name="${row.client_name}"
-        //                             >
-        //                         <i class="fas fa-edit mr-1"></i> Update Status
-        //                     </button>
-        //                 `;
-
-        //     // If not assigned, render the "Assign To Artist" modal trigger button
-            
-        //     },
-
-            
-            
-        // },
-              {
-            data: null,
-            orderable: false,
             searchable: false,
-
+            className: 'text-right text-nowrap',
             render: function(data, type, row) {
-                // If an artist is assigned, show their name inside a badge/text
-         console.log(row);
-                if(row.is_verified ===true || row.is_verified ==1){
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', data);
+                var artworkUrl = "{{ route('artwork', ':id') }}".replace(':id', row.item_code);
+                var timelineUrl = "{{ route('timeline', ':id') }}".replace(':id', row.item_code);
+
+                let fileItem = row.file_link
+                    ? `<a class="dropdown-item file-link" href="${row.file_link}" data-id="${row.id}" target="_blank">
+                           <i class="fas fa-external-link-alt text-info mr-2"></i> Inspect Link
+                       </a>`
+                    : '';
+
+                let verifiedItems = (row.is_verified === true || row.is_verified == 1)
+                    ? `${fileItem ? '<div class="dropdown-divider"></div>' : ''}
+                       <a class="dropdown-item" href="${artworkUrl}" data-id="${row.item_code}" target="_blank">
+                           <i class="fas fa-eye text-info mr-2"></i> Go To Artwork
+                       </a>
+                       <a class="dropdown-item" href="${timelineUrl}" data-id="${row.item_code}" target="_blank">
+                           <i class="fas fa-history text-secondary mr-2"></i> View Timeline
+                       </a>`
+                    : '';
+
+                let hasDropdownItems = fileItem || verifiedItems;
+
+                // Show split dropdown only if there are secondary actions available for this row
+                if (hasDropdownItems) {
                     return `
-                       
-
-                        <a href="${"{{ route('artwork', ':id') }}".replace(':id', row.item_code)}" 
-       class="btn btn-xs btn-outline-info " 
-       data-id="${row.item_code}" 
-       target="_blank">
-        <i class="fas fa-eye mr-1"></i> Check Artwork
-    </a>
-
-<a href="${"{{ route('timeline', ':id') }}".replace(':id', row.item_code)}" 
-       class="btn btn-xs btn-outline-info " 
-       data-id="${row.item_code}" 
-       target="_blank">
-        <i class="fas fa-eye mr-1"></i> View TimeLine
-    </a>
-                        `;
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-xs btn-primary edit-btn" data-url="${editUrl}">
+                                View Specs <i class="fas fa-arrow-right ml-1"></i>
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
+                                <span class="sr-only">More Actions</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                                ${fileItem}
+                                ${verifiedItems}
+                            </div>
+                        </div>
+                    `;
                 }
-                return '<span class="text-muted">-</span>';    
 
-            // If not assigned, render the "Assign To Artist" modal trigger button
-            
+                // Otherwise show just the clean primary button
+                return `
+                    <button type="button" class="btn btn-xs btn-primary edit-btn" data-url="${editUrl}">
+                        View Specs <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                `;
             }
-        },
-
-        
+        }
     ]
+});
+
+$(window).on('pageshow', function(event) {
+    if (event.originalEvent.persisted || (typeof Swal !== 'undefined' && Swal.isVisible())) {
+        Swal.close();
+    }
 });
 
 $('#FileSendTable').on('click', '.edit-btn', function() {

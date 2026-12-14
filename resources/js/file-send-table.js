@@ -81,30 +81,37 @@ function initFileSendTable(tableId = '#FileSendTable', ajaxUrl = '') {
     });
 
     // Row Click Confirmation
-    $(tableId).on('click', '.edit-btn', function() {
-        var targetUrl = $(this).data('url');
+  $(window).on('pageshow', function(event) {
+    if (event.originalEvent.persisted || (typeof Swal !== 'undefined' && Swal.isVisible())) {
+        Swal.close();
+    }
+});
 
-        Swal.fire({
-            title: 'Are you sure?',
-            text: "Do you want to open and view this artwork file record?",
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes, proceed!',
-            cancelButtonText: 'Cancel'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                Swal.fire({
-                    title: 'Loading...',
-                    text: 'Please wait while we redirect you.',
-                    allowOutsideClick: false,
-                    didOpen: () => { Swal.showLoading(); }
-                });
-                window.location.href = targetUrl;
-            }
-        });
+$(tableId).on('click', '.edit-btn', function() {
+    var targetUrl = $(this).data('url');
+
+    Swal.fire({
+        title: 'Are you sure?',
+        text: "Do you want to open and view this artwork file record?",
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: 'Yes, proceed!',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            Swal.fire({
+                title: 'Loading...',
+                text: 'Please wait while we redirect you.',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+            window.location.href = targetUrl;
+        }
     });
+});
+
 
     return table;
 }

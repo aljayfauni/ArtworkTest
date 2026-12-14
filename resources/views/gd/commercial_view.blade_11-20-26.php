@@ -451,6 +451,7 @@
                              data-action-state="{{ $artwork->timeLogs->last() ? $artwork->timeLogs->last()->action : '' }}">
 
                             <input type="hidden" id="artwork-code" value="{{ $artwork->item_code }}">
+                            <input type="hidden" id="artwork-ref" value="{{ $artwork->rfa_reference }}">
 
                             <!-- Left: Ticker Display -->
                             <div class="d-flex align-items-center" style="gap: 16px;">
@@ -756,6 +757,7 @@ $(document).ready(function() {
     const $badge = $('#taskStatusBadge');
     // const timerUrl = "{{ route('artwork.timer', $artwork->item_code) }}";
 const timerUrl = "{{ url('artwork') }}/" + encodeURIComponent($('#artwork-code').val()) + "/timer";
+// const timerUrl = "{{ url('artwork') }}/" + encodeURIComponent($('#artwork-ref').val()) + "/timer";
 
     $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } });
 

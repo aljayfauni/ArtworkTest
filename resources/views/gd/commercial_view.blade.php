@@ -43,7 +43,7 @@
     $isFinished = $logs->last()?->action === 'finish';
     $startTime = $isRunning ? $activeStart->toIso8601String() : '';
 @endphp
-
+    <br>
     <div class="row">
         <div class="col-lg-8">
             <div class="card card-primary card-outline">
@@ -70,9 +70,13 @@
                                 <strong>RFA Reference:</strong><br>
                                 <span class="text-muted">{{ $artwork->rfa_reference ?? 'N/A' }}</span>
                             </p>
+                              <p>
+                                <strong>Status:</strong><br>
+                                <span class="text-muted">{{ $artwork->status ?? 'N/A' }}</span>
+                            </p>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-3">
                             <p>
                                 <strong>Status:</strong><br>
                          <span id="taskStatusBadge" class="badge
@@ -98,20 +102,32 @@
 
                             <p>
                                 <strong>Elapsed Time:</strong><br>
-                                <h4
+                                <h2
                                     id="sessionTimerDisplay"
                                     class="text-primary mb-0"
                                     data-total-seconds="{{ $totalSeconds }}"
                                     data-running="{{ $isRunning ? '1' : '0' }}"
                                     data-start-time="{{ $startTime }}"
-                                >00:00:00</h4>
+                                >00:00:00</h2>
                             </p>
                         </div>
-                    </div>
 
+                          <div class="col-md-3">
+                       <p>
+                        <strong>Total Hrs:</strong><br>
+                        <span id="total-hrs-value" class="text-muted" data-artwork-id="{{ $artwork->item_code ?? '' }}">
+                            Loading...
+                        </span>
+                    </p>
+
+                            
+                        </div>
+                    </div>
+                    
                     <hr>
 
                     <div class="form-group">
+                        @cannot('is-traffic')
                         <label for="action_taken">
                             Action Taken <span class="text-danger">*</span>
                         </label>
@@ -135,9 +151,11 @@
                         <small id="actionMessage" class="form-text text-muted">
                             Select an action before using the timer.
                         </small>
+                        @endcannot
                     </div>
 
                     <div class="d-flex flex-wrap" style="gap: 8px;">
+                        @cannot('is-traffic')
                         <button id="btnStart" type="button" class="btn btn-success timer-action" data-action="start">
                             <i class="fas fa-play mr-1"></i> Start
                         </button>
@@ -146,22 +164,27 @@
                             <i class="fas fa-pause mr-1"></i> Pause
                         </button>
 
+                         <button id="btnOnHold" type="button" class="btn btn-warning timer-action" data-action="pause">
+                            <i class="fas fa-pause mr-1"></i> On Hold
+                        </button>
+
                         <button id="btnResume" type="button" class="btn btn-info timer-action" data-action="resume">
                             <i class="fas fa-redo mr-1"></i> Resume
                         </button>
 
-                        <button id="btnFinish" type="button" class="btn btn-danger timer-action" data-action="finish">
+                        <button id="btnFinish" type="button" class="btn btn-success timer-action" data-action="finish">
                             <i class="fas fa-check mr-1"></i> Finish Task
                         </button>
-                                 @can('is-supervisor')
+                        @endcannot
+                    @can('is-supervisor')
                         <button type="button" 
-                        class="btn btn-primary btn-sm btn-supervisor-submit-to-ao"
+                        class="btn btn-success btn-sm btn-supervisor-submit-to-ao"
                         data-id="{{ $artwork->rfa_reference }}"
                         data-item-code="{{ $artwork->item_code }}"
                         data-rfa-reference="{{ $artwork->rfa_reference }}"
                         data-item-desc="{{ $artwork->file_info }}"
                         data-client-name="{{ $artwork->client_name }}">
-                    <i class="fas fa-send mr-1"></i> Submit Artwork To Ao
+                    <i class="fas fa-paper-plane mr-1"></i> Submit Artwork To Ao
                 </button>
                     @endcan
                     </div>
@@ -248,7 +271,7 @@
                 </div>
             </div>
 
-            <div class="card card-primary card-outline">
+            {{-- <div class="card card-primary card-outline">
                 <div class="card-header">
                     <h3 class="card-title">
                         <i class="fas fa-history mr-1"></i>
@@ -256,13 +279,57 @@
                     </h3>
                     <span id="activity-log-count" class="badge badge-secondary float-right">0 events</span>
                 </div>
-
+  <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                    <div id="activity-logs-container">
+                        <p class="text-muted text-center">Loading activity logs...</p>
+                    </div>
+                </div>
                 <div class="card-body" style="max-height: 500px; overflow-y: auto;">
                     <div id="activity-logs-container">
                         <p class="text-muted text-center">Loading activity logs...</p>
                     </div>
                 </div>
-            </div>
+            </div> --}}
+
+            <div class="card card-primary card-outline">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fas fa-history mr-1"></i> Activity Logs
+    </h3>
+    <span id="activity-log-count" class="badge badge-secondary float-right">0 events</span>
+  </div>
+
+  <!-- Custom Log / Remark Form -->
+  <div class="card-body border-bottom bg-light">
+    <form id="custom-log-form" action="{{ route('saveCustomlog.save') }}" method="POST">
+      @csrf
+      <div class="form-group mb-2">
+        <label for="custom-log-input" class="sr-only">Add Remark /Note</label>
+        <input type="text" name="rfa_ref" id="rfa_ref" value = {{ $artwork->rfa_reference ?? '' }} hidden>
+        <textarea 
+          id="custom-log-input" 
+          name="remark" 
+          class="form-control form-control-sm" 
+          rows="2" 
+          placeholder="Write a custom remark or diary entry..." 
+          required></textarea>
+      </div>
+      <div class="d-flex justify-content-end">
+        <button type="submit" id="save-log-btn" class="btn btn-primary btn-sm">
+          <i class="fas fa-plus mr-1"></i> Add Log
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Activity Logs List -->
+  <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+    <div id="activity-logs-container">
+      <p class="text-muted text-center">Loading activity logs...</p>
+    </div>
+  </div>
+</div>
+
         </div>
     </div>
 
@@ -937,16 +1004,29 @@ $(document).ready(function () {
         return `${hours}:${minutes}:${remainingSeconds}`;
     }
 
-    function formatMilliseconds(milliseconds) {
-        milliseconds = Math.max(0, Number(milliseconds) || 0);
+    // function formatMilliseconds(milliseconds) {
+    //     milliseconds = Math.max(0, Number(milliseconds) || 0);
 
-        const hours = String(Math.floor(milliseconds / 3600000)).padStart(2, '0');
-        const minutes = String(Math.floor((milliseconds % 3600000) / 60000)).padStart(2, '0');
-        const seconds = String(Math.floor((milliseconds % 60000) / 1000)).padStart(2, '0');
-        const remainder = String(milliseconds % 1000).padStart(3, '0');
+    //     const hours = String(Math.floor(milliseconds / 3600000)).padStart(2, '0');
+    //     const minutes = String(Math.floor((milliseconds % 3600000) / 60000)).padStart(2, '0');
+    //     const seconds = String(Math.floor((milliseconds % 60000) / 1000)).padStart(2, '0');
+    //     const remainder = String(milliseconds % 1000).padStart(3, '0');
 
-        return `${hours}:${minutes}:${seconds}.${remainder}`;
+    //     return `${hours}:${minutes}:${seconds}.${remainder}`;
+    // }
+
+    function formatMilliseconds(value) {
+    if (typeof value === 'string' && value.includes(':')) {
+        // For values like "00:00:12.345", remove the fractional seconds.
+        return value.split('.')[0];
     }
+
+    const totalSeconds = Math.floor(
+        Math.max(0, Number(value) || 0) / 1000
+    );
+
+    return formatTime(totalSeconds);
+}
 
     function getSelectedAction() {
         return $('#action_taken').val();
@@ -1072,7 +1152,79 @@ $(document).ready(function () {
         });
     }
 
-    function loadActivityLogs() {
+    // function loadActivityLogs() {
+    //     fetch(`${activityLogsUrl}?id=${encodeURIComponent(artworkCode)}`, {
+    //         headers: {
+    //             'Accept': 'application/json',
+    //             'X-Requested-With': 'XMLHttpRequest'
+    //         }
+    //     })
+    //         .then(response => {
+    //             if (!response.ok) {
+    //                 throw new Error(`Request failed (${response.status})`);
+    //             }
+
+    //             return response.json();
+    //         })
+    //         .then(logs => {
+    //             $('#activity-log-count').text(
+    //                 `${logs.length} event${logs.length === 1 ? '' : 's'}`
+    //             );
+
+    //             if (!logs.length) {
+    //                 $('#activity-logs-container').html(
+    //                     '<p class="text-muted text-center">No activity recorded.</p>'
+    //                 );
+    //                 return;
+    //             }
+
+    //             const icons = {
+    //                 timer_start: 'fa-play text-success',
+    //                 timer_resume: 'fa-redo text-success',
+    //                 timer_pause: 'fa-pause text-warning',
+    //                 timer_finish: 'fa-check text-danger',
+    //                 timer_auto_shift_end: 'fa-history text-danger',
+    //                 artist_assigned: 'fa-user-plus text-primary',
+    //                 artist_reassigned: 'fa-exchange-alt text-info'
+    //             };
+
+    //             const items = logs.map(log => {
+    //                 const icon = icons[log.event] || 'fa-info text-secondary';
+    //                 const action = log.action_taken === 'For Profreading'
+    //                     ? 'For Proofreading'
+    //                     : log.action_taken;
+
+    //                 return `
+    //                     <div class="post">
+    //                         <div class="user-block">
+    //                             <span class="username"> ${escapeHtml(log.description)}</span>
+    //                             <span class="description">
+    //                                 <i class="far fa-clock"></i>
+    //                                 ${escapeHtml(log.date)} ${escapeHtml(log.time)}
+    //                             </span>
+    //                         </div>
+    //                         <p>
+    //                             <i class="fas ${icon} mr-1"></i>
+    //                             ${action ? `<strong>${escapeHtml(action)}</strong><br>` : ''}
+    //                             ${escapeHtml(log.remarks)}
+    //                             <br>
+    //                             <small class="text-muted">By ${escapeHtml(log.actor_name)}</small>
+    //                         </p>
+    //                     </div>
+    //                 `;
+    //             }).join('');
+
+    //             $('#activity-logs-container').html(items);
+    //         })
+    //         .catch(error => {
+    //             console.error('Could not load activity logs:', error);
+    //             $('#activity-logs-container').html(
+    //                 '<p class="text-danger">Could not load activity logs.</p>'
+    //             );
+    //         });
+    // }
+
+        function loadActivityLogs() {
         fetch(`${activityLogsUrl}?id=${encodeURIComponent(artworkCode)}`, {
             headers: {
                 'Accept': 'application/json',
@@ -1093,7 +1245,7 @@ $(document).ready(function () {
 
                 if (!logs.length) {
                     $('#activity-logs-container').html(
-                        '<p class="text-muted text-center">No activity recorded.</p>'
+                        '<p class="text-muted text-center py-4 mb-0">No activity recorded.</p>'
                     );
                     return;
                 }
@@ -1108,28 +1260,33 @@ $(document).ready(function () {
                     artist_reassigned: 'fa-exchange-alt text-info'
                 };
 
-                const items = logs.map(log => {
-                    const icon = icons[log.event] || 'fa-info text-secondary';
+                const items = logs.map((log, index) => {
+                    const icon = icons[log.event] || 'fa-comment-alt text-muted';
                     const action = log.action_taken === 'For Profreading'
                         ? 'For Proofreading'
                         : log.action_taken;
+                    const isLast = index === logs.length - 1;
 
                     return `
-                        <div class="post">
-                            <div class="user-block">
-                                <span class="username">${escapeHtml(log.description)}</span>
-                                <span class="description">
-                                    <i class="far fa-clock"></i>
-                                    ${escapeHtml(log.date)} ${escapeHtml(log.time)}
-                                </span>
+                        <div class="d-flex align-items-start ${isLast ? '' : 'pb-3 mb-3 border-bottom'}">
+                            <i class="fas ${icon} mr-3 mt-1" style="width: 16px; text-align: center;"></i>
+
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-baseline">
+                                    <span class="text-dark">
+                                        <strong>${escapeHtml(log.actor_name)}</strong>
+                                        <span class="text-muted">${escapeHtml(log.description)}</span>
+                                        ${action ? `<span class="badge badge-light border ml-1">${escapeHtml(action)}</span>` : ''}
+                                    </span>
+                                    <span class="text-muted text-nowrap ml-2">
+                                        ${escapeHtml(log.date)} ${escapeHtml(log.time)}
+                                    </span>
+                                </div>
+
+                                ${log.remarks ? `
+                                    <p class="mb-0 mt-1 text-dark" style="white-space: pre-line;">${escapeHtml(log.remarks)}</p>
+                                ` : ''}
                             </div>
-                            <p>
-                                <i class="fas ${icon} mr-1"></i>
-                                ${action ? `<strong>${escapeHtml(action)}</strong><br>` : ''}
-                                ${escapeHtml(log.remarks)}
-                                <br>
-                                <small class="text-muted">By ${escapeHtml(log.actor_name)}</small>
-                            </p>
                         </div>
                     `;
                 }).join('');
@@ -1139,26 +1296,84 @@ $(document).ready(function () {
             .catch(error => {
                 console.error('Could not load activity logs:', error);
                 $('#activity-logs-container').html(
-                    '<p class="text-danger">Could not load activity logs.</p>'
+                    '<p class="text-danger text-center py-3 mb-0">Could not load activity logs.</p>'
                 );
             });
     }
 
+
+    // function updateTimerFromResponse(action, response) {
+    //     const startsTimer = action === 'start' || action === 'resume';
+    //     const serverStart = response.start_time
+    //         ?? response.startTime
+    //         ?? response.recorded_at;
+
+    //     initialTimerState.startedAt = serverStart
+    //         || (startsTimer ? new Date().toISOString() : '');
+
+    //     const serverAccumulated = response.accumulated
+    //         ?? response.total_seconds
+    //         ?? response.totalSeconds;
+
+    //     if (serverAccumulated !== undefined && serverAccumulated !== null) {
+    //         initialTimerState.accumulated = Number(serverAccumulated) || 0;
+    //     } else if (!startsTimer) {
+    //         const parts = $('#sessionTimerDisplay').text().split(':').map(Number);
+
+    //         if (parts.length === 3 && parts.every(Number.isFinite)) {
+    //             initialTimerState.accumulated =
+    //                 parts[0] * 3600 + parts[1] * 60 + parts[2];
+    //         }
+    //     }
+
+    //     initialTimerState.running = response.is_running !== undefined
+    //         ? Boolean(response.is_running)
+    //         : startsTimer;
+
+    //     initialTimerState.action = action;
+
+    //     if (initialTimerState.running) {
+    //         setStatus('RUNNING', 'badge-success');
+    //         startTimer();
+    //     } else {
+    //         stopTimer();
+    //         $('#sessionTimerDisplay').text(formatTime(initialTimerState.accumulated));
+
+    //         if (action === 'finish') {
+    //             setStatus('STOPPED', 'badge-secondary');
+    //         } else if (action === 'auto-shift-end') {
+    //             setStatus('SHIFT ENDED', 'badge-danger');
+    //         } else {
+    //             setStatus('PAUSED', 'badge-warning');
+    //         }
+    //     }
+
+    //     updateButtons();
+    // }
     function updateTimerFromResponse(action, response) {
         const startsTimer = action === 'start' || action === 'resume';
-        const serverStart = response.start_time
-            ?? response.startTime
-            ?? response.recorded_at;
+        const serverStart =
+            response.start_time ??
+            response.startTime ??
+            response.recorded_at;
 
         initialTimerState.startedAt = serverStart
             || (startsTimer ? new Date().toISOString() : '');
 
-        const serverAccumulated = response.accumulated
-            ?? response.total_seconds
-            ?? response.totalSeconds;
+        const serverAccumulated =
+            response.accumulated ??
+            response.total_seconds ??
+            response.totalSeconds;
 
         if (serverAccumulated !== undefined && serverAccumulated !== null) {
-            initialTimerState.accumulated = Number(serverAccumulated) || 0;
+            let seconds = Number(serverAccumulated) || 0;
+
+            // If the server returns milliseconds, convert to seconds.
+            if (seconds > 86400) {
+                seconds = Math.floor(seconds / 1000);
+            }
+
+            initialTimerState.accumulated = Math.floor(seconds);
         } else if (!startsTimer) {
             const parts = $('#sessionTimerDisplay').text().split(':').map(Number);
 
@@ -1179,20 +1394,20 @@ $(document).ready(function () {
             startTimer();
         } else {
             stopTimer();
-            $('#sessionTimerDisplay').text(formatTime(initialTimerState.accumulated));
+            $('#sessionTimerDisplay').text(
+                formatTime(initialTimerState.accumulated)
+            );
 
-            if (action === 'finish') {
-                setStatus('STOPPED', 'badge-secondary');
-            } else if (action === 'auto-shift-end') {
-                setStatus('SHIFT ENDED', 'badge-danger');
-            } else {
-                setStatus('PAUSED', 'badge-warning');
-            }
+            setStatus(
+                action === 'finish' ? 'STOPPED' :
+                action === 'auto-shift-end' ? 'SHIFT ENDED' : 'PAUSED',
+                action === 'finish' ? 'badge-secondary' :
+                action === 'auto-shift-end' ? 'badge-danger' : 'badge-warning'
+            );
         }
 
         updateButtons();
     }
-
     function sendTimerAction(action) {
         const actionTaken = getSelectedAction();
 
@@ -1307,6 +1522,12 @@ $(document).ready(function () {
                 return;
             }
 
+                if (action === 'OnHold') {
+                $('#pauseRemarks').val('');
+                $('#pauseRemarksModal').modal('show');
+                return;
+            }
+
             if (action === 'finish') {
                 confirmFinish();
                 return;
@@ -1339,6 +1560,46 @@ $(document).ready(function () {
                 success() {
                     $('#pauseRemarksModal').modal('hide');
                     sendTimerAction('pause');
+                },
+
+                error(xhr) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Could not save remarks',
+                        text: xhr.responseJSON?.message || 'Please try again.'
+                    });
+                },
+
+                complete() {
+                    $button.prop('disabled', false);
+                }
+            });
+        });
+
+                $('#onHoldRemarksForm').on('submit', function (event) {
+            event.preventDefault();
+
+            const remarks = $('#pauseRemarks').val().trim();
+
+            if (!remarks) {
+                $('#pauseRemarks').focus();
+                return;
+            }
+
+            const $button = $('#confirmPauseBtn');
+            $button.prop('disabled', true);
+
+            $.ajax({
+                url: $(this).data('url'),
+                type: 'POST',
+                data: {
+                    _token: csrfToken,
+                    remarks
+                },
+
+                success() {
+                    $('#pauseRemarksModal').modal('hide');
+                    sendTimerAction('onhold');
                 },
 
                 error(xhr) {
@@ -1447,5 +1708,82 @@ $(document).ready(function () {
     });
 });
 </script>
+<script>
+$(document).ready(function () {
+    const $totalHrsEl = $('#total-hrs-value');
+    const artworkId = $totalHrsEl.data('artwork-id');
+
+    if (!artworkId) {
+        $totalHrsEl.text('0 hrs');
+        return;
+    }
+
+//     $.ajax({
+//         url: `/artwork/getTotalHoursSpent/${artworkId}`,
+//         type: 'GET',
+//         success: function (response) {
+//             // Displays e.g. "3 hrs" (or "3 hrs (Artist: 2h, Companion: 1h)" if you want details)
+//             const totalHours = response.total_hours ?? 0;
+//             $totalHrsEl.text(`${totalHours} hrs`);
+//         },
+//         error: function () {
+//             $totalHrsEl.text('N/A');
+//         }
+//     });
+// });
+
+$.ajax({
+    url: `/artwork/getTotalHoursSpent/${encodeURIComponent(artworkId)}`,
+    type: 'GET',
+    success: function (response) {
+        const formattedTime = response.total_formatted ?? formatMsToHms(response.total_milliseconds);
+        const totalHours = response.total_hours ?? 0;
+
+        // Example: "01:10:20 (1.17 hrs)" or just formattedTime
+        $totalHrsEl.text(`${formattedTime} (${totalHours} hrs)`);
+    },
+    error: function () {
+        $totalHrsEl.text('N/A');
+    }
+});
+});
+
+function formatMsToHms(ms) {
+    const totalSeconds = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+    const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+    const seconds = String(totalSeconds % 60).padStart(2, '0');
+
+    return `${hours}:${minutes}:${seconds}`;
+}
+
+
+</script>
+
+<script>
+$('#custom-log-form').on('submit', function(e) {
+    e.preventDefault();
+
+    let form = $(this);
+
+    $.ajax({
+        url: form.attr('action'),
+        type: 'POST',
+        data: form.serialize(), // Automatically sends _token and remark
+        success: function(response) {
+            // Clear textarea
+            $('#custom-log-input').val('');
+            
+            // Reload or append your logs here
+            // Example: loadActivityLogs(); 
+        },
+        error: function(xhr) {
+            alert('Error saving log.');
+        }
+    });
+      loadActivityLogs();
+});
+</script>
+
 
 @endsection

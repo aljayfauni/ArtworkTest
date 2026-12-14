@@ -6,6 +6,7 @@ use App\Models\AoFileLink; // Your actual database model
 use App\Models\AoModel;
 use App\Models\ArtworkLog;
 use App\Models\CommercialArtist;
+use App\Models\Companion;
 use App\Models\FileVerification;
 use App\Models\User;
 use App\Notifications\ArtWorkNotification;
@@ -128,9 +129,19 @@ class TrafficController extends Controller
         //     ->toArray();
 
         $verifiedItemCodes = AoModel::whereIn('item_code', $itemCodes)
-            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist','pause','resume','finish','proof_reading','ProofReading','ProofRead Approved','For Artwork Revision','For Revision','Submit To Ao'])
+            ->whereIn('status',['GD Assess','Assigned To Artist','GD to Assign Artist','pause','resume','finish','proof_reading','ProofReading','ProofRead Approved','For Artwork Revision','For Revision','Submit To Ao','For Revision','For Rework','Good To Print','Awaiting For Client Approval'])
             ->pluck('item_code')
             ->toArray();
+
+             $assignToaArtistItemCode = CommercialArtist::whereIn('commercial_artist.item_code', $itemCodes)
+        ->join('users', 'users.emp_id', '=', 'commercial_artist.user_id')
+        ->pluck('users.name', 'commercial_artist.item_code')
+        ->toArray();
+
+        $hasCompanionArtistItemCode = Companion::whereIn('companion.item_code', $itemCodes)
+        ->join('users', 'users.emp_id', '=', 'companion.user_id')
+        ->pluck('users.name', 'companion.item_code')
+        ->toArray();    
 
         // Find which item_codes exist in the FileVerification table in 1 query
        
@@ -165,6 +176,15 @@ class TrafficController extends Controller
             return $data->status;
 
             })  
+
+            ->addColumn('is_Assign_to_Artist', function($data) use ($assignToaArtistItemCode) {
+                // Return artist name if found in array, or null if unassigned
+                return $assignToaArtistItemCode[$data->item_code] ?? null;
+            })
+              ->addColumn('has_companions_artists', function($data) use ($hasCompanionArtistItemCode) {
+                // Return companion artist name if found in array, or null if unassigned
+                return $hasCompanionArtistItemCode[$data->item_code] ?? null;
+            })
             // Add custom column checking if item_code exists in FileVerification
             ->addColumn('is_verified', function($data) use ($verifiedItemCodes) {
                 return in_array($data->item_code, $verifiedItemCodes);

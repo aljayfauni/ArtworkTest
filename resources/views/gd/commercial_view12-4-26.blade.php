@@ -1198,7 +1198,7 @@
             const now = new Date();
             const day = now.getDay(), hour = now.getHours();
             const today = now.toISOString().split('T')[0];
-            const holidays = ['2026-11-05', '2026-12-08'];
+            const holidays = ['2026-11-05', '2026-12-25'];
 
             if (day === 0 || day === 6 || holidays.includes(today)) return false;
             return hour >= 8 && hour < 18;

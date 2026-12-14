@@ -21,6 +21,8 @@ class CommercialArtist extends Model
         'unassigned_at',
         'duration_minutes',
         'status',
+        'action_taken',
+        'action_status',
     ];
 
     protected $casts = [

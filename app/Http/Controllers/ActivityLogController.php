@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ActivityLogController extends Controller
 {
@@ -117,5 +118,22 @@ public function updateActivityLogsRemarks(Request $request, ActivityLog $log)
 
     return back()->with('success', 'Remarks updated successfully.');
 }
+
+    public function saveCustomlog(Request $request){ 
+    
+       $user =  Auth::user();
+            ActivityLog::create([
+            'user_id'       => $user->id,
+            'rfa_reference' => $request->rfa_ref,
+            'event'         =>  'added_custom_log',
+            'description'   => $request->remark,
+            'remark'   =>      ($user?->name ?? 'System').' '. $request->remark,
+            'ip_address'    => $request->ip(),
+            'user_agent'    => $request->userAgent(),
+        ]);
+
+        return back()->with('success', 'Save Log successfully.');
+
+    }
 
 }

@@ -339,6 +339,7 @@
                 success: function(data) {
                     $('#notification-list').html(data.html);
                     updateBadgeUI(data.unread_count);
+                    
                 }
             });
         }

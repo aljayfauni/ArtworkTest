@@ -13,8 +13,15 @@
                     <a href="{{ route('traffic_officer.all') }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
                         <i class="fas fa-arrow-left mr-2"></i>Back to Traffic List
                     </a>
-                @else
-                    <a href="{{ route('rfa_file_list') }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
+                @endcan
+                 @can('is-admin')    
+                     <a href="{{ route('rfa_file_list') }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to RFA List
+                    </a>
+              
+                @endcan
+                @can('is-supervisor')
+                 <a href="{{ route('gd_supervisor') }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
                         <i class="fas fa-arrow-left mr-2"></i>Back to RFA List
                     </a>
                 @endcan
@@ -24,14 +31,14 @@
                 <button type="button" onclick="window.print()" class="btn btn-sm rfa-ghost-btn px-3 py-2">
                     <i class="fas fa-print mr-2 text-indigo"></i>Print Page
                 </button>
-<a href="{{ route('getActivityLogsByItem', ['ref' => $item_detail->rfa_reference]) }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
-    <i class="fas fa-rewind mr-2 text-indigo"></i>Activity Logs
-</a>
+                <a href="{{ route('getActivityLogsByItem', ['ref' => $item_detail->rfa_reference]) }}" class="btn btn-sm rfa-ghost-btn px-3 py-2">
+                    <i class="fas fa-rewind mr-2 text-indigo"></i>Activity Logs
+                </a>
             </div>
 
             <!-- Main Card -->
             <div class="card border-0 rfa-shell">
-
+                
                 <!-- Hero Header -->
                 <div class="card-header bg-white px-4 py-4 rfa-hero">
                     <div class="d-flex flex-wrap justify-content-between align-items-center">
@@ -55,103 +62,202 @@
                             <h3 class="rfa-client-title mt-10">
                                 {{ $item_detail->client_name ?? 'RFA Details' }}
                             </h3>
-                            <div class="rfa-meta-text">
-                                      <span class="badge badge-info" style="font-size: 12px; padding: 6px 10px;"> Status: {{ $item_detail->status ?? ''  }}</span>    
-                            </div>
+                            {{-- <div class="rfa-meta-text">
+                                <span><b>Status:</b></span>      <span class="badge badge-info" style="font-size: 12px; padding: 6px 10px;">  {{ $item_detail->status ?? ''  }}</span>    
+                            </div> --}}
+                            @php
+    $status = strtolower($item_detail->status ?? '');
+    
+    $badgeClass = match($status) {
+        'Verified', 'Good To Print', 'Finish' => 'badge-success', // Green
+        'For Item Code Creation', 'For File Verification', 'review' => 'badge-warning', // Yellow
+        'For Revision', 'For Rework', 'failed' => 'badge-danger',  // Red
+        default => 'badge-info', // Blue (fallback)
+    };
+@endphp
+
+<div class="rfa-meta-text">
+    <span><b>Status:</b></span>
+    <span class="badge {{ $badgeClass }}" style="font-size: 13px; padding: 6px 10px;">
+        {{ $item_detail->status ?? '' }}
+    </span>
+</div>
                         </div>
 
-                        <div class="mt-3 mt-md-0">
-                             @can('is-admin')
-                            @if(!empty($item_detail->file_link))
-                                <a href="{{ $item_detail->file_link }}" target="_blank" rel="noopener noreferrer"
-                                   class="btn btn-sm rfa-action-btn px-4 py-2">
-                                    <i class="fas fa-external-link-alt mr-2"></i>Open File Link
-                                </a>
-                            @else
-                                <span class="badge rfa-tag px-3 py-2">No File Link Attached</span>
-                            @endif
+  <div class="mt-3 mt-md-0">
+    @can('is-admin')
+        {{-- 1. File Link Check --}}
+        @if(!empty($item_detail->file_link) && $item_detail->status != "Submit To Ao")
+            <a href="{{ $item_detail->file_link }}" target="_blank" rel="noopener noreferrer"
+               class="btn btn-sm rfa-action-btn px-4 py-2">
+                <i class="fas fa-external-link-alt mr-2"></i>Open File Link
+            </a>
+        @else
+            <span class="badge rfa-tag px-3 py-2">No File Link Attached</span>
+        @endif
 
-                            @if(!empty($item_detail->file_link))
-                                <a href="{{ $item_detail->file_link }}" target="_blank" rel="noopener noreferrer"
-                                   class="btn btn-sm rfa-action-btn px-4 py-2">
-                                    <i class="fas fa-external-link-alt mr-2"></i>Open File Link
-                                </a>
-                            @else
-                                <span class="badge rfa-tag px-3 py-2">No File Link Attached</span>
-                            @endif
-                            @endcan
-                           @can('is-traffic')
-    @if ($item_detail->status !== 'Verified')
-        @if ($item_detail->status !== 'Verifying' && $item_detail->status !== 'finish' && $item_detail->status !== 'ProofReading' && $item_detail->status !== 'ProofRead Approved' && $item_detail->status !== 'ProofReaded')
+        {{-- 2. Admin Status Action Buttons --}}
+        @if($item_detail->status == "Submit To Ao")
             <button type="button" 
-                    class="btn btn-warning btn-sm btn-traffic-verify"
-                    data-id="{{ $item_detail->rfa_reference }}"
-                    data-item-code="{{ $item_detail->item_code }}"
-                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
-                    data-item-desc="{{ $item_detail->file_info }}"
-                    data-client-name="{{ $item_detail->client_name }}">
-                <i class="fas fa-search mr-1"></i> Start Verify
+                class="btn btn-primary btn-sm btn-ao-submit-to-client"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-paper-plane mr-1"></i> Submit to Client
             </button>
-        @elseif($item_detail->status !== 'Verifying'  && $item_detail->status !== 'finish' && $item_detail->status !== 'ProofReading' && $item_detail->status !== 'ProofRead Approved' && $item_detail->status !== 'ProofReaded')
+
+        @elseif($item_detail->status == "Submit To Client")
             <button type="button" 
-                    class="btn btn-success btn-sm btn-traffic-verified"
-                    data-id="{{ $item_detail->rfa_reference }}"
-                    data-item-code="{{ $item_detail->item_code }}"
-                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
-                    data-item-desc="{{ $item_detail->file_info }}"
-                    data-client-name="{{ $item_detail->client_name }}">
-                <i class="fas fa-check mr-1"></i> Done
+                class="btn btn-primary btn-sm btn-ao-waiting-for-client-approval"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-paper-plane mr-1"></i> Awaiting For Client Approval
             </button>
-             <button type="button" 
-                    class="btn btn-danger btn-sm btn-traffic-for-revision"
-                    data-id="{{ $item_detail->rfa_reference }}"
-                    data-item-code="{{ $item_detail->item_code }}"
-                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
-                    data-item-desc="{{ $item_detail->file_info }}"
-                    data-client-name="{{ $item_detail->client_name }}">
-                <i class="fas fa-check mr-1"></i> For Revision 
+
+        @elseif($item_detail->status == "Awaiting For Client Approval")
+            <button type="button" 
+                class="btn btn-danger btn-sm btn-ao-for-rework-artist"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-undo mr-1"></i> For Rework
+            </button>
+            <button type="button" 
+                class="btn btn-success btn-sm btn-ao-good-to-print"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-check mr-1"></i> Good To Print
             </button>
         @endif
-    @endif
-    @if($item_detail->status=='finish')
-                 <button type="button" 
-                    class="btn btn-primary btn-sm btn-traffic-proof_reading"
-                    data-id="{{ $item_detail->rfa_reference }}"
-                    data-item-code="{{ $item_detail->item_code }}"
-                    data-rfa-reference="{{ $item_detail->rfa_reference }}"
-                    data-item-desc="{{ $item_detail->file_info }}"
-                    data-client-name="{{ $item_detail->client_name }}">
-                <i class="fas fa-check mr-1"></i>  Proof Read
-            </button>
-    @endif
-    @if($item_detail->status=='ProofReading')
-                 <button type="button" 
-                        class="btn btn-success btn-sm btn-traffic-done-proof_reading"
-                        data-id="{{ $item_detail->rfa_reference }}"
-                        data-item-code="{{ $item_detail->item_code }}"
-                        data-rfa-reference="{{ $item_detail->rfa_reference }}"
-                        data-item-desc="{{ $item_detail->file_info }}"
-                        data-client-name="{{ $item_detail->client_name }}">
-                    <i class="fas fa-check mr-1"></i> Done Proof Reading
-                </button>
-                <button type="button" 
-                        class="btn btn-danger btn-sm btn-traffic-for-revision-artist"
-                        data-id="{{ $item_detail->rfa_reference }}"
-                        data-item-code="{{ $item_detail->item_code }}"
-                        data-rfa-reference="{{ $item_detail->rfa_reference }}"
-                        data-item-desc="{{ $item_detail->file_info }}"
-                        data-client-name="{{ $item_detail->client_name }}">
-                    <i class="fas fa-check mr-1"></i> For Revision/ Re-work
-                </button>
-    @endif
-@endcan
+    @endcan
 
+    @can('is-traffic')
+        @php
+            $excludedStatuses = ['Verified', 'Verifying', 'finish', 'ProofReading', 'ProofRead Approved', 'ProofReaded','Assigned To Artist'];
+        @endphp
+
+        {{-- 1. Verification Stage --}}
+        @if(!in_array($item_detail->status, $excludedStatuses))
+            <button type="button" 
+                class="btn btn-warning btn-sm btn-traffic-verify"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-search mr-1"></i> Start Verify
+            </button>
+
+        @elseif($item_detail->status === 'Verifying')
+            <button type="button" 
+                class="btn btn-success btn-sm btn-traffic-verified"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-check mr-1"></i> Done
+            </button>
+            <button type="button" 
+                class="btn btn-danger btn-sm btn-traffic-for-revision"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-times mr-1"></i> For Revision
+            </button>
+        @endif
+
+        {{-- 2. Proofreading Stage --}}
+        @if($item_detail->status == 'finish')
+            <button type="button" 
+                class="btn btn-primary btn-sm btn-traffic-proof_reading"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-check mr-1"></i> Proof Read
+            </button>
+
+        @elseif($item_detail->status == 'ProofReading')
+            <button type="button" 
+                class="btn btn-success btn-sm btn-traffic-done-proof_reading"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-check mr-1"></i> Done Proof Reading
+            </button>
+            <button type="button" 
+                class="btn btn-danger btn-sm btn-traffic-for-revision-artist"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-undo mr-1"></i> For Revision / Re-work
+            </button>
+        @endif
+    @endcan
+
+    @can('is-artist')
+        {{-- @php
+            $excludedStatuses = ['Verified', 'Verifying', 'finish', 'ProofReading', 'ProofRead Approved', 'ProofReaded','Assigned To Artist'];
+        @endphp --}}
+
+        {{-- 1. Verification Stage --}}
+   
+
+        {{-- 2. Proofreading Stage --}}
+        @if($item_detail->status == 'Assigned To Artist')
+            {{-- <button type="button" 
+                class="btn btn-primary btn-sm btn-artist-start-artwork"
+                data-id="{{ $item_detail->rfa_reference }}"
+                data-item-code="{{ $item_detail->item_code }}"
+                data-rfa-reference="{{ $item_detail->rfa_reference }}"
+                data-item-desc="{{ $item_detail->file_info }}"
+                data-client-name="{{ $item_detail->client_name }}">
+                <i class="fas fa-paint-brush mr-1"></i> Start Review Artwork
+            </button> --}}
+
+                  <a class="dropdown-item" href="{{ url('/artwork/' . $item_detail->item_code) }}" data-id="{{ $item_detail->item_code }}" target="_blank">
+                        <i class="fas fa-eye text-info mr-2"></i> Go to Artwork
+                    </a>
+                            
+        @endif
+    @endcan
 
 @can('is-supervisor')
+    @php
+        $status = $item_detail->status;
+        $hasItemCode = filled($item_detail->item_code);
+        $assessStatuses = [
+            'Assigned To Artist',
+            'GD to Assign Artist',
+            'Verified',
+            'GD Assess',
+            'For Revision',
+        ];
+    @endphp
+
     <div class="btn-group btn-group-sm" role="group" aria-label="Assessment actions">
 
-        @if ($item_detail->status === 'For Item Code Creation' || $item_detail->status === 'Submitted')
-            <button type="button"
+        {{-- Done Button --}}
+        @if (in_array($status, ['For Item Code Creation', 'Submitted'], true))
+            {{-- <button type="button"
                     class="btn btn-success btn-done d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill"
                     data-id="{{ $item_detail->id }}"
                     data-rfareference="{{ $item_detail->rfa_reference }}"
@@ -159,10 +265,12 @@
                     title="Mark as Done">
                 <i class="fas fa-check mr-1"></i>
                 <span>Done</span>
-            </button>
+            </button> --}}
+            <span class='badge rfa-badge-status'>Submitted back to Ao</span>
         @endif
 
-        @if ($item_detail->item_code != '' && $item_detail->status === 'For Item Code Creation')
+        {{-- Re-Assess (For Item Code Creation with Item Code) --}}
+        @if ($hasItemCode && $status === 'For Item Code Creation')
             <button type="button"
                     class="btn btn-warning btn-reassess-with-item-code d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
                     data-id="{{ $item_detail->id }}"
@@ -174,24 +282,20 @@
             </button>
         @endif
 
-        @if (in_array($item_detail->status, ['Assigned To Artist', 'GD to Assign Artist', 'Verified','GD Assess','For Revision']))
-            <button type="button"
-                    class="btn btn-primary btn-assess-with-item-code d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
-                    data-id="{{ $item_detail->id }}"
-                    data-rfareference="{{ $item_detail->rfa_reference }}"
-                    data-client="{{ $item_detail->client_name ?? '' }}"
-                    title="Start Assessment">
+        {{-- Assess / Re-Assess Actions --}}
+        @if (in_array($status, $assessStatuses, true) && $hasItemCode)
+            @php $isReAssess = $status === 'GD Assess'; @endphp
+            <button type="button" 
+                    class="btn btn-primary btn-assess-with-item-code d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm" 
+                    data-id="{{ $item_detail->id }}" 
+                    data-rfareference="{{ $item_detail->rfa_reference }}" 
+                    data-client="{{ $item_detail->client_name ?? '' }}" 
+                    title="{{ $isReAssess ? 'Re-Assess' : 'Start Assessment' }}">
                 <i class="fas fa-play mr-1"></i>
-                @if($item_detail->item_code != '' && $item_detail->status === 'GD Assess')
-                    <span>Re-Assess</span>
-                    @else
-                    <span>Start Assess</span>
-                @endif
-                
+                <span>{{ $isReAssess ? 'Re-Assess' : 'Start Assess' }}</span>
             </button>
-        @endif
 
-        @if ($item_detail->status === 'For File Verification')
+        @elseif (in_array($status, $assessStatuses, true) || $status === 'For File Verification')
             <button type="button"
                     class="btn btn-primary btn-assess d-inline-flex align-items-center mr-1 px-3 py-1 rounded-pill shadow-sm"
                     data-id="{{ $item_detail->id }}"
@@ -204,8 +308,11 @@
         @endif
 
     </div>
-@endcan   
-                        </div>
+@endcan
+  
+
+</div>
+
                     </div>
                 </div>
 
@@ -356,7 +463,51 @@
                                             <th style="width: 20%;">Status</th>
                                             <td colspan="3">
                                                 <span class="badge rfa-badge-status px-3 py-1">
-                                                    <i class="fas fa-circle mr-1" style="font-size: 0.5rem; vertical-align: middle;"></i>{{ $item_detail->status ?? '—' }}
+                                                    <i class="fas fa-circle mr-1" style="font-size: 0.5rem; vertical-align: middle;"></i>{{ $item_detail->status ?? '—' }}  
+                                                </span>
+                                                @if($item_detail->status =='resume') <span style="color:#15803d">Running , Artist Working</span>
+                                                 @elseif($item_detail->status =='pause') <span style="color:orange">Paused </span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                          <!-- Artist -->
+                    <div class="card rfa-group mb-4">
+                        <div class="card-header rfa-group-header px-3 py-2">
+                            <h3 class="card-title rfa-group-title">
+                                <span class="rfa-icon-box rfa-icon-emerald mr-2"><i class="fas fa-stream"></i></span>
+                                Assigned Artist
+                            </h3>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered rfa-grid mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <th style="width: 20%;">Artist</th>
+                                            <td colspan="3">
+                                                <span class="badge rfa-badge-status px-3 py-1">
+                                                    <i class="fas fa-circle mr-1" style="font-size: 0.5rem; vertical-align: middle;"></i>
+                                                    @forelse($artist as $item)
+                                                        <span style="color:#1e293b">{{ $item->ArtistName }}</span>
+                                                    @empty
+                                                        <span>Unassigned</span>
+                                                    @endforelse
+                                                </span>
+
+                                                <span class="badge rfa-badge-status px-3 py-1">
+                                                    <i class="fas fa-circle mr-1" style="font-size: 0.4rem; vertical-align: middle; color:#047857"></i>
+                                                    @forelse($companionArtists as $companion)
+                                                        <span style="color:#047857; font-size: 12px;">{{ $companion->ArtistName }}</span>
+                                                    @empty
+                                                        <span>Unassigned</span>
+                                                    @endforelse
                                                 </span>
                                             </td>
                                         </tr>
@@ -676,6 +827,8 @@ $(document).on('click', '.btn-traffic-verify', function() {
                     icon: 'success',
                     timer: 1500,
                     showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
                 });
 
                 // Reload DataTable while keeping current pagination
@@ -739,6 +892,8 @@ $(document).on('click', '.btn-traffic-verified', function() {
                     icon: 'success',
                     timer: 1500,
                     showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
                 });
 
                 // Reload DataTable while keeping current pagination
@@ -803,6 +958,8 @@ $(document).on('click', '.btn-traffic-for-revision', function() {
                     icon: 'success',
                     timer: 1500,
                     showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
                 });
 
                 // Reload DataTable while keeping current pagination
@@ -867,6 +1024,8 @@ $(document).on('click', '.btn-traffic-proof_reading', function() {
                     icon: 'success',
                     timer: 1500,
                     showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
                 });
 
                 // Reload DataTable while keeping current pagination
@@ -930,6 +1089,8 @@ $(document).on('click', '.btn-traffic-done-proof_reading', function() {
                     icon: 'success',
                     timer: 1500,
                     showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
                 });
 
                 // Reload DataTable while keeping current pagination
@@ -994,6 +1155,8 @@ $(document).on('click', '.btn-traffic-for-revision-artist', function() {
                     icon: 'success',
                     timer: 1500,
                     showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
                 });
 
                 // Reload DataTable while keeping current pagination
@@ -1013,6 +1176,271 @@ $(document).on('click', '.btn-traffic-for-revision-artist', function() {
     });
 });
 
+$(document).on('click', '.btn-ao-submit-to-client', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'Submit To Client',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'Submit To Client',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/ao_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Submit to client.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+$(document).on('click', '.btn-ao-waiting-for-client-approval', function() {
+    let $btn = $(this);
+    // console.log($btn.data('rfa-reference'));
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'Awaiting For Client Approval',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'For Client Approval',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/ao_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Awaiting For Client Approval.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
+                });
+
+                
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+$(document).on('click', '.btn-ao-good-to-print', function() {
+    let $btn = $(this);
+    // console.log($btn.data('rfa-reference'));
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'Good To Print',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'Good To Print',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/ao_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to Good To Print.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
+                });
+
+                
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
+
+
+//ao for revision artwork
+$(document).on('click', '.btn-ao-for-rework-artist', function() {
+    let $btn = $(this);
+
+    // 1. Grab the data attributes from the clicked button
+    let payload = {
+        status: 'For Rework',
+        id: $btn.data('id'),
+        rfa_reference: $btn.data('rfa-reference'),
+        item_code: $btn.data('item-code'),
+        item_desc: $btn.data('item-desc'),
+        client_name: $btn.data('client-name')
+    };
+
+    // 2. Show SweetAlert2 confirmation dialog
+    Swal.fire({
+        title: 'Send back to GD For Rework',
+        html: ``,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f39c12', // Matches Bootstrap btn-warning
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        // 3. Only run AJAX if the user clicked "Yes"
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "/ao_update-supplied-status",
+                type: "POST",
+                data: payload,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                // beforeSend: function() {
+                //     $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Updating...');
+                // }
+            })
+            .done(function(response) {
+                Swal.fire({
+                    title: 'Updated!',
+                    text: response.message || 'Status updated to For Rework.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.href = "/getArtworkFileDetail/" + payload.rfa_reference;
+                });
+
+                // Reload DataTable while keeping current pagination
+                // $('#yourDataTableId').DataTable().ajax.reload(null, false);
+            })
+            .fail(function(xhr) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: xhr.responseJSON?.message || 'Failed to update status.',
+                    icon: 'error'
+                });
+
+                // Restore button on failure
+                $btn.prop('disabled', false).html('<i class="fas fa-search mr-1"></i> Start Verify');
+            });
+        }
+    });
+});
 //show supplied file verificaiton modal //for gd super visor
 $('.btn-assess').on('click',  function () {
     var recordId = $(this).data('rfareference'); // rfa reference number
@@ -1133,7 +1561,7 @@ $('.btn-assess').on('click',  function () {
 //show supplied file verificaiton modal //for gd super visor
 $('.btn-assess-with-item-code').on('click',  function () {
     var recordId = $(this).data('rfareference'); // rfa reference number
-
+    
     Swal.fire({
         title: 'Start Assessment?',
         text: 'Do you want to start to assess this item?',
@@ -1154,7 +1582,7 @@ $('.btn-assess-with-item-code').on('click',  function () {
 
         // 2. Show modal
         $('#verificationModal').modal('show');
-
+      
         // 3. Save to logs AND fetch record data
         $.ajax({
             url: "/gd_suppliedVerified/" + recordId,
@@ -1172,7 +1600,7 @@ $('.btn-assess-with-item-code').on('click',  function () {
                     });
                     return;
                 }
-
+                console.log(response.data.rfa_reference);
                 // Populate text labels and inputs
                 $('#item_code_label').text(response.data.item_code);
                 $('#rfa_reference_label').text(response.data.rfa_reference);

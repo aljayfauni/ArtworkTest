@@ -58,6 +58,8 @@ class ArtWorkFileLinkTemp extends Model
         'folded_h',
         'folded_w',
         'folded_l',
+         'file_source',
+    'file_source_other',
         ];
 /**
      * The "booted" method of the model.

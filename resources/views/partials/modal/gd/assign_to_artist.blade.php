@@ -24,7 +24,7 @@
                     <!-- Primary Artist -->
                     <div class="form-group">
                         <label for="artistSelect" class="font-weight-bold text-dark">
-                            Primary Artist <span class="text-danger">*</span>
+                            Select GD Artist <span class="text-danger">*</span>
                         </label>
                         <select class="form-control select2-artist" id="artistSelect" name="assigned_artist" style="width: 100%;" required>
                             <option value=""></option>
@@ -37,14 +37,14 @@
                     </div>
 
                     <!-- Companion Switch -->
-                    <div class="form-group mb-0">
+                    {{-- <div class="form-group mb-0">
                         <div class="custom-control custom-switch">
                             <input type="checkbox" class="custom-control-input toggle-companion-switch" id="toggleCompanionAssign" data-target="#companionBoxAssign">
                             <label class="custom-control-label font-weight-bold text-dark" for="toggleCompanionAssign">
                                 Add Companion(s)
                             </label>
                         </div>
-                    </div>
+                    </div> --}}
 
                     <!-- Hidden Companion Select2 -->
                     <div id="companionBoxAssign" class="form-group d-none mt-3 mb-0 pt-3 border-top">
@@ -64,7 +64,7 @@
                 <!-- Footer -->
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-save-artist">Save Assignment</button>
+                    <button type="submit" class="btn btn-success btn-save-artist">Save</button>
                 </div>
             </form>
 

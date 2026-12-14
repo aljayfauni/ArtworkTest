@@ -4,7 +4,7 @@
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
                 <h5 class="modal-title" id="assignArtistModalLabel">
-                    <i class="fas fa-user-edit mr-1"></i> Artist Assignment
+                    <i class="fas fa-user-edit mr-1"></i> Artist Re-Assignment
                 </h5>
                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -109,7 +109,7 @@
                                         aria-expanded="false"
                                         aria-controls="collapseReassign">
                                     <span><i class="fas fa-sync-alt text-warning mr-2"></i> Re-Assign Artist</span>
-                                    <i class="fas fa-chevron-down text-muted small"></i>
+                                    {{-- <i class="fas fa-chevron-down text-muted small"></i> --}}
                                 </button>
                             </h6>
                         </div>
@@ -124,7 +124,7 @@
                                     <!-- Select New Artist -->
                                     <div class="form-group">
                                         <label class="text-uppercase text-xs text-muted font-weight-bold">
-                                            New Primary Artist <span class="text-danger">*</span>
+                                            New Artist <span class="text-danger">*</span>
                                         </label>
                                         <select class="form-control select2-artist" id="reassignArtistSelect" name="assigned_artist" style="width: 100%;" required>
                                             <option value="" disabled selected>-- Select New Artist --</option>
@@ -137,14 +137,14 @@
                                     </div>
 
                                     <!-- Toggle Companion Switch (Re-Assign) -->
-                                    <div class="form-group mb-2">
+                                    {{-- <div class="form-group mb-2">
                                         <div class="custom-control custom-switch">
                                             <input type="checkbox" class="custom-control-input toggle-companion-switch" id="toggleCompanionReassign" data-target="#companionBoxReassign">
                                             <label class="custom-control-label text-xs text-uppercase text-muted font-weight-bold" for="toggleCompanionReassign">
                                                 Add / Update Companion(s)
                                             </label>
                                         </div>
-                                    </div>
+                                    </div> --}}
 
                                     <!-- Hidden Companion Select2 (Re-Assign) -->
                                     <div id="companionBoxReassign" class="form-group d-none p-3 bg-light rounded border mt-2">

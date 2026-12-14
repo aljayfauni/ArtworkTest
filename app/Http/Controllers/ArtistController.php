@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\AoModel;
 use App\Models\CommercialArtist;
+use App\Models\Companion;
+use App\Models\CompanionTimeLog;
 use App\Models\FileVerification;
 use App\Models\TimeLog;
 use App\Models\User;
@@ -72,6 +74,7 @@ class ArtistController extends Controller
                 'ao_file_links.file_info',
                 'ao_file_links.client_name',
                 'ao_file_links.status',
+                'ao_file_links.rfa_reference',
                 'users.name as artist_name',
                 'users.email as artist_email',
                 'users.emp_id as artist_emp_id',
@@ -101,6 +104,14 @@ class ArtistController extends Controller
                 ->addColumn('status', function($data) {
                     return strtoupper($data->status);
                 })   
+
+                 ->addColumn('rfa_reference', function($data) {
+                    return strtoupper($data->rfa_reference);
+                })   
+
+             ->addColumn('artwork_details', function($data) {
+                return strtoupper($data->rfa_reference); //show action button using rfa_reference number
+                })
                 // ->addColumn('created_at', function($data) {
                 //     return strtoupper($data->created_at);
                 // })
@@ -151,8 +162,12 @@ class ArtistController extends Controller
                 ->addColumn('item_code', function($data) {
                     return strtoupper($data->item_code);
                 })
+               
                 ->addColumn('client_name', function($data) {
                     return strtoupper($data->client_name);
+                })
+                 ->addColumn('rfa_reference', function($data) {
+                    return strtoupper($data->rfa_reference);
                 })
                 ->addColumn('ao_name', function($data) {
                     return $data->ao_name;
@@ -257,6 +272,199 @@ public function getViewArtworkById($id = null)
         'artwork' => $artwork,
     ]);
 }
+public function getViewArtworkByIdCompanion(string $id)
+{
+    $artwork = AoModel::where('item_code', $id)
+        ->orWhere('rfa_reference', $id)
+        ->firstOrFail();
+
+    $user = auth()->user();
+
+    // Confirm the current user is an assigned companion.
+    // Adjust this condition if Companion.user_id stores emp_id instead of users.id.
+    $isCompanion = Companion::where('rfa_reference', $artwork->rfa_reference)
+        ->where('user_id', $user->emp_id)
+        ->exists();
+    
+
+    abort_unless($isCompanion, 403, 'You are not assigned as a companion to this artwork.');
+
+    $logs = CompanionTimeLog::where('artwork_id', $artwork->id)
+        ->where('user_id', $user->id)
+        ->orderBy('recorded_at')
+        ->orderBy('id')
+        ->get();
+
+    $totalSeconds = 0;
+    $activeStart = null;
+
+    foreach ($logs as $log) {
+        if (in_array($log->action, ['start', 'resume'], true)) {
+            // Close a previous open interval defensively.
+            if ($activeStart) {
+                $totalSeconds += max(0, $activeStart->diffInSeconds($log->recorded_at, false));
+            }
+
+            $activeStart = $log->recorded_at;
+        } elseif (in_array($log->action, ['pause', 'finish'], true) && $activeStart) {
+            $totalSeconds += max(0, $activeStart->diffInSeconds($log->recorded_at, false));
+            $activeStart = null;
+        }
+    }
+
+    $latestLog = $logs->last();
+    $isRunning = $activeStart !== null;
+    $isFinished = $latestLog?->action === 'finish';
+
+    // This is this companion's action, not the artist's action.
+    $lastActionTaken = $latestLog?->action_taken ?? '';
+
+    return view('gd.commercial_companion_view', compact(
+        'artwork',
+        'logs',
+        'totalSeconds',
+        'activeStart',
+        'isRunning',
+        'isFinished',
+        'lastActionTaken'
+    ));
+}
+
+
+public function toggleCompanionTimer(Request $request, string $item_code)
+{
+    $validated = $request->validate([
+        'action' => 'required|in:start,pause,resume,finish',
+        'action_taken' => 'nullable|string|max:255',
+    ]);
+
+    $user = $request->user();
+
+    $result = DB::transaction(function () use ($validated, $item_code, $user) {
+        $artwork = AoModel::where('item_code', $item_code)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $isCompanion = Companion::where('item_code', $artwork->item_code)
+            ->where('user_id', $user->emp_id)
+            ->exists();
+
+        if (!$isCompanion) {
+            return ['error' => 'You are not assigned as a companion to this artwork.', 'code' => 403];
+        }
+
+        $latestLog = CompanionTimeLog::where('artwork_id', $artwork->id)
+            ->where('user_id', $user->id)
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->first();
+
+        $currentlyRunning = $latestLog
+            && in_array($latestLog->action, ['start', 'resume'], true);
+
+        $action = $validated['action'];
+
+        if ($latestLog?->action === 'finish') {
+            return ['error' => 'Your companion timer is already finished.'];
+        }
+
+        if (in_array($action, ['start', 'resume'], true) && $currentlyRunning) {
+            return ['error' => 'Your companion timer is already running.'];
+        }
+
+        // if (in_array($action, ['pause', 'finish'], true) && !$currentlyRunning) {
+        //     return ['error' => 'Your companion timer is not running.'];
+        // }
+         if (in_array($action, ['pause'], true) && !$currentlyRunning) {
+            return ['error' => 'Your companion timer is not running.'];
+        }
+
+        if (
+            in_array($action, ['start', 'resume'], true)
+            && $artwork->isCompanyOffTime()
+        ) {
+            return [
+                'error' => 'Tracking is locked outside operational hours.',
+                'code' => 403,
+            ];
+        }
+
+        $now = Carbon::now();
+
+        // Do not inherit action_taken from artist or another companion.
+        $actionTaken = $validated['action_taken']
+            ?? $latestLog?->action_taken
+            ?? 'Re-touching';
+
+        CompanionTimeLog::create([
+            'artwork_id' => $artwork->id,
+            'item_code' => $artwork->item_code,
+            'user_id' => $user->id,
+            'action' => $action,
+            'action_taken' => $actionTaken,
+            'recorded_at' => $now,
+            'rfa_reference' => $artwork->rfa_reference,
+        ]);
+
+        // Deliberately do not change AoModel status/is_running,
+        // artist timer logs, or the artist's action_taken field.
+
+        return ['success' => true];
+    });
+
+    if (isset($result['error'])) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $result['error'],
+        ], $result['code'] ?? 409);
+    }
+
+    return $this->companionTimerStatus($item_code);
+}
+
+public function companionTimerStatus(string $item_code)
+{
+    $artwork = AoModel::where('item_code', $item_code)->firstOrFail();
+    $user = auth()->user();
+
+    $logs = CompanionTimeLog::where('artwork_id', $artwork->id)
+        ->where('user_id', $user->id)
+        ->orderBy('recorded_at')
+        ->orderBy('id')
+        ->get();
+
+    $latestLog = $logs->last();
+    $activeStart = null;
+    $totalSeconds = 0;
+
+    foreach ($logs as $log) {
+        if (in_array($log->action, ['start', 'resume'], true)) {
+            if ($activeStart) {
+                $totalSeconds += max(0, $activeStart->diffInSeconds($log->recorded_at, false));
+            }
+
+            $activeStart = $log->recorded_at;
+        } elseif (in_array($log->action, ['pause', 'finish'], true) && $activeStart) {
+            $totalSeconds += max(0, $activeStart->diffInSeconds($log->recorded_at, false));
+            $activeStart = null;
+        }
+    }
+
+    $isRunning = $activeStart !== null;
+
+    if ($isRunning) {
+        $totalSeconds += max(0, $activeStart->diffInSeconds(now(), false));
+    }
+
+    return response()->json([
+        'status' => 'success',
+        'item_code' => $artwork->item_code,
+        'is_running' => $isRunning,
+        'last_action' => $latestLog?->action,
+        'started_at' => $isRunning ? $activeStart?->toIso8601String() : null,
+        'total_seconds' => $totalSeconds,
+    ]);
+}
 // public function getShareTimeDuration(Request $request)
 // {
 //     $artwork_id = $request->id;
@@ -309,14 +517,14 @@ public function getShareTimeDuration(Request $request)
                         ->join('users', 'users.emp_id', '=', 'commercial_artist.user_id')
                         ->select('users.id as uid')
                         ->where('commercial_artist.item_code', $artwork_id)
-                )
-                // Companions (convert emp_id -> users.id)
-                ->union(
-                    DB::table('companion')
-                        ->join('users', 'users.emp_id', '=', 'companion.user_id')
-                        ->select('users.id as uid')
-                        ->where('companion.item_code', $artwork_id)
                 );
+                // Companions (convert emp_id -> users.id)
+                // ->union(
+                //     DB::table('companion')
+                //         ->join('users', 'users.emp_id', '=', 'companion.user_id')
+                //         ->select('users.id as uid')
+                //         ->where('companion.item_code', $artwork_id)
+                // );
         }, 'u')
         ->distinct()
         ->pluck('uid');
@@ -371,7 +579,7 @@ public function getShareTimeDuration(Request $request)
 
 public function getShareTimeDurationCompanion(Request $request, $id)
 {
-    $timeLogTable = (new TimeLog)->getTable();
+    $timeLogTable = (new CompanionTimeLog())->getTable();
 
     // 1. Get companion user IDs
     $companionUserIds = DB::table('companion')
@@ -397,7 +605,7 @@ public function getShareTimeDurationCompanion(Request $request, $id)
                 user_id,
                 action, 
                 recorded_at,
-                LEAD(recorded_at) OVER (PARTITION BY ao_file_link_id ORDER BY recorded_at) AS next_recorded_at
+                LEAD(recorded_at) OVER (PARTITION BY artwork_id ORDER BY recorded_at) AS next_recorded_at
             FROM {$timeLogTable}
             WHERE item_code = ?
         ) raw_logs
@@ -417,7 +625,7 @@ public function getShareTimeDurationCompanion(Request $request, $id)
         ), 0) AS total_ms
         FROM (
             SELECT action, recorded_at,
-                   LEAD(recorded_at) OVER (PARTITION BY ao_file_link_id ORDER BY recorded_at) AS next_recorded_at
+                   LEAD(recorded_at) OVER (PARTITION BY artwork_id ORDER BY recorded_at) AS next_recorded_at
             FROM {$timeLogTable}
             WHERE item_code = ?
         ) sub
@@ -446,6 +654,108 @@ public function getShareTimeDurationCompanion(Request $request, $id)
 
     return response()->json($companions);
 } 
+
+
+
+// getTotalHoursSpent time spent
+public function getTotalHoursSpentByArtist_Companion(Request $request, $id = null)
+{
+    // Get the item/artwork ID from the route or request
+    $artworkId = $id ?? $request->item_code;
+
+
+
+
+    // Get table names from the models
+    $mainTable = (new TimeLog)->getTable();
+    $companionTable = (new CompanionTimeLog)->getTable();
+
+    // Calculate milliseconds from main time logs
+    $mainLogs = DB::table($mainTable)
+        ->select(
+            'action',
+            'recorded_at',
+            DB::raw('LEAD(recorded_at) OVER (PARTITION BY ao_file_link_id ORDER BY recorded_at) AS next_recorded_at')
+        )
+        ->where('item_code', $artworkId)
+        ->get();
+
+    $mainMs = $this->sumMilliseconds($mainLogs);
+
+    // Calculate milliseconds from companion time logs
+    $companionLogs = DB::table($companionTable)
+        ->select(
+            'action',
+            'recorded_at',
+            DB::raw('LEAD(recorded_at) OVER (PARTITION BY artwork_id ORDER BY recorded_at) AS next_recorded_at')
+        )
+        ->where('item_code', $artworkId)
+        ->get();
+
+    $companionMs = $this->sumMilliseconds($companionLogs);
+
+    // Combine both millisecond totals and convert to hours
+    $artistMs = $mainMs + $companionMs;
+      $totalMs = $mainMs + $companionMs;
+    $totalHours = round($totalMs / 3600000, 2);
+
+    // return response()->json([
+    //     'item_code' => $artworkId,
+    //     'total_milliseconds' => $totalMs,
+    //     'total_hours' => $totalHours,
+    // ]);
+    return response()->json([
+    'item_code' => $artworkId,
+    'artist' => [
+        'milliseconds' => $artistMs,
+        'hours' => round($artistMs / 3600000, 2),
+        'formatted' => $this->formatMillisecondsToHms($artistMs),
+    ],
+    'companion' => [
+        'milliseconds' => $companionMs,
+        'hours' => round($companionMs / 3600000, 2),
+        'formatted' => $this->formatMillisecondsToHms($companionMs),
+    ],
+    'total_milliseconds' => $totalMs,
+    'total_hours' => round($totalMs / 3600000, 2),
+    'total_formatted' => $this->formatMillisecondsToHms($totalMs),
+]);
+}
+
+private function formatMillisecondsToHms(float $milliseconds): string
+{
+    $totalSeconds = (int) floor(max(0, $milliseconds) / 1000);
+
+    $hours = floor($totalSeconds / 3600);
+    $minutes = floor(($totalSeconds % 3600) / 60);
+    $seconds = $totalSeconds % 60;
+
+    return sprintf('%02d:%02d:%02d', $hours, $minutes, $seconds);
+}
+private function sumMilliseconds($logs): float
+{
+    $totalMs = 0;
+    $now = now();
+
+    foreach ($logs as $log) {
+        // Only count active work sessions
+        if (!in_array($log->action, ['start', 'resume'])) {
+            continue;
+        }
+
+        // Use the next log's time if available, otherwise use current time
+        $endTime = $log->next_recorded_at
+            ? \Carbon\Carbon::parse($log->next_recorded_at)
+            : $now;
+
+        $startTime = \Carbon\Carbon::parse($log->recorded_at);
+
+        // Add difference in milliseconds
+        $totalMs += $startTime->diffInMilliseconds($endTime, false);
+    }
+
+    return (float) max(0, $totalMs);
+}
 
 
 // public function toggleTimer(Request $request, $item_code)
@@ -613,7 +923,7 @@ public function getShareTimeDurationCompanion(Request $request, $id)
 
  public function toggleTimer(Request $request, string $item_code)
     {
-  
+     
         $validated = $request->validate([
             'action'       => 'required|in:start,pause,resume,finish',
             'action_taken' => 'nullable|string|max:255',
@@ -684,6 +994,15 @@ public function getShareTimeDurationCompanion(Request $request, $id)
                 FileVerification::where('item_code', $item_code)
       
             ->update(['status' =>$action ]);
+
+            $getRef =    AoModel::select('rfa_reference','id')->where('item_code',$item_code)->first();
+         
+             CommercialArtist::where('item_code', $item_code)
+          
+            ->update(['action_status' =>$action,
+                        'action_taken'=>$actionTaken,
+                        'rfa_reference'=>$getRef->rfa_reference,
+                        'artwork_id'=>$getRef->id]);
             
             TimeLog::create([
                 'ao_file_link_id' => $artwork->id,
@@ -1015,6 +1334,7 @@ public function getActivityLogs(Request $request)
             'timer_finish',
             'artist_reassigned',
             'companion_added',
+            'added_custom_log'
         ])
         // Only include 'timer_pause' if remarks is NOT null and NOT empty
         ->orWhere(function ($pauseQuery) {

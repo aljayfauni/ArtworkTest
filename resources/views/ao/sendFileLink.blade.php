@@ -393,6 +393,18 @@
                                 </select>
                             </div>
                         </div>
+
+                                {{-- <div class="form-group col-md-6">
+                            <label class="text-uppercase text-xs text-muted font-weight-bold">Item Code <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                              
+                                <input type="text" id="no_item_code_item_code_input" name="item_code[]" class="form-control" placeholder="Enter Item Code" >
+                            </div>
+                        </div>
+                        </div> --}}
+
                             <!-- File Link / Item Description Field -->
                             <div class="form-group col-md-6">
                                 <label class="text-uppercase text-xs text-muted font-weight-bold">File Link / Description <span class="text-danger">*</span></label>
@@ -403,6 +415,7 @@
                                     <input type="text" name="link[]" class="form-control" placeholder="Brief Item Description / Link" required>
                                 </div>
                             </div>
+                            
                         </div>
                     </div>
                 </div>
@@ -701,7 +714,7 @@
                                     <th>Item Description</th>
                                     {{-- <th>File Link</th> --}}
                                     <th>Status</th>
-                                    <th>Date Created</th>
+                                    <th>Date Createds</th>
                                     {{-- <th>Ao Verified</th> --}}
                                     {{-- <th>Action</th> --}}
 
@@ -832,9 +845,9 @@
 @endsection
 
 @section('js')
-
-@include('partials.modal.ao.update_supplied_status')
 <script src="{{ asset('js/file-send-table.js') }}"></script>
+@include('partials.modal.ao.update_supplied_status')
+
 
 <script>
     // Pass dynamic route definitions safely to global JS scope
@@ -845,33 +858,70 @@
         initFileSendTable('#FileSendTable', "{{ route('FileSendShowAll') }}");
 
 
-$('#client_name_customer_code').select2({
-    width: '90%', 
-    theme: 'bootstrap4',
-    minimumInputLength: 2,
-    ajax: {
-        url: '{{ route('factSearchCustomer.customer-search') }}',
-        dataType: 'json',
-        delay: 250,
-        processResults: function(data) {
-            return {
-                results: $.map(data, function (item) {
-                    console.log(item);
-                    return {
-                        id: item.custname, // Sent to Laravel controller
-                        text: item.text,   // Displayed in both dropdown AND selected box
-                        custname: item.custname,
-                        address1: item.address1,
-                        address2: item.address2,
-                        address3: item.address3,
-                        city: item.city,
-                        state: item.state,
-                    };
-                })
-            };
-        },
-        cache: true
-    }
+// $('#client_name_customer_code').select2({
+//     width: '90%', 
+//     theme: 'bootstrap4',
+//     minimumInputLength: 2,
+//     ajax: {
+//         url: '{{ route('factSearchCustomer.customer-search') }}',
+//         dataType: 'json',
+//         delay: 250,
+//         processResults: function(data) {
+//             return {
+//                 results: $.map(data, function (item) {
+//                     console.log(item);
+//                     return {
+//                         id: item.custname, // Sent to Laravel controller
+//                         text: item.text,   // Displayed in both dropdown AND selected box
+//                         custname: item.custname,
+//                         address1: item.address1,
+//                         address2: item.address2,
+//                         address3: item.address3,
+//                         city: item.city,
+//                         state: item.state,
+//                     };
+//                 })
+//             };
+//         },
+//         cache: true
+//     }
+// });
+
+$(function () {
+    $('#client_name_customer_code').select2({
+        width: '100%',
+        theme: 'bootstrap4',
+        minimumInputLength: 2,
+        ajax: {
+            url: '{{ route('factSearchCustomer.customer-search') }}',
+            dataType: 'json',
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {
+                            id: item.custname,
+                            text: item.text,
+                            eid: item.eid,
+                            customer_code: item.customer_code,
+                            custname: item.custname,
+                            address1: item.address1,
+                            address2: item.address2,
+                            address3: item.address3,
+                            city: item.city,
+                            state: item.state
+                        };
+                    })
+                };
+            },
+            cache: true
+        }
+    });
+
+    $('#client_name_customer_code').on('select2:select', function (e) {
+        const selectedData = e.params.data;
+        $('#no_item_code_item_code_input').val(selectedData.eid || '');
+    });
 });
 
     });
@@ -1573,5 +1623,45 @@ columns: [
 
 
 });
+
+    // $(document).on('click', '.btn-add-itemcode', function () {
+      
+    //     const targetUrl = $(this).data('url');
+    //     const rfaRef = $(this).data('rfa');
+
+    //     Swal.fire({
+    //         title: 'Add Item Code?',
+    //         text: 'Proceed to add an item code for RFA ' + rfaRef + '?',
+    //         icon: 'question',
+    //         showCancelButton: true,
+    //         confirmButtonColor: '#3085d6',
+    //         cancelButtonColor: '#6c757d',
+    //         confirmButtonText: 'Yes, proceed',
+    //         cancelButtonText: 'Cancel'
+    //     }).then((result) => {
+    //         if (result.isConfirmed) {
+    //             Swal.fire({
+    //                 title: 'Loading...',
+    //                 text: 'Logging action and redirecting...',
+    //                 allowOutsideClick: false,
+    //                 allowEscapeKey: false,
+    //                 didOpen: () => Swal.showLoading()
+    //             });
+
+    //             $.ajax({
+    //                 url: targetUrl,
+    //                 type: 'POST',
+    //                 dataType: 'json',
+    //                 data: {
+    //                     _token: csrfToken,
+    //                     rfa_reference: rfaRef
+    //                 },
+    //                 complete: function () {
+    //                     window.location.href = targetUrl;
+    //                 }
+    //             });
+    //         }
+    //     });
+    // });
 </script>
 @endsection

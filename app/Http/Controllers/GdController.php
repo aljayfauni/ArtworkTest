@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use PharIo\Manifest\Email;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
 
 class GdController extends Controller
 {
@@ -331,20 +332,93 @@ class GdController extends Controller
        
     }
 
-    public function updateFileStatus(Request $request)
+public function updateFileStatus(Request $request) 
 {
     $record = AoModel::findOrFail($request->id);
 
-    $record->status = $request->status;
     if (blank($record->is_opened)) {
-    $record->is_opened = now();
+        $record->is_opened = now();
+    }
+
+    // Only update status if the column is currently empty
+    if (blank($record->status)) {
+        $record->status = $request->status;
     }
 
     $record->save();
 
-    return response()->json([
-        'success' => true
-    ]);
+    //logs
+    $user = Auth::user();
+    $rfa_ref = $record->rfa_reference;
+    $status =$record->status;
+    $artwork_id = $record->id;
+
+
+         
+        $oldStatus = $record->status;
+        $oldRoleId = $record->assigned_to_role_id;
+        $subjectModel =  $record ?? '';
+      ArtworkStatusLog::create([
+            'rfa_reference' => $rfa_ref,
+            'status'        => $status,
+            'artwork_id'    => $artwork_id,
+            'user_id'    => $user->id,
+            'role_id'   => $user->role_id,
+            'created_by'    => $user?->id,
+            'updated_by'    => $user?->id,
+        ]);
+
+        HistoryLog::create([
+            'user_id'       => $user?->id,
+            'rfa_reference' => $rfa_ref,
+            'model_type'    => AoModel::class,
+            'model_id'      => $artwork_id,
+            'status'        => $status,
+            'old_values'    => [
+                'status'              => $oldStatus,
+                'assigned_to_role_id' => $oldRoleId,
+            ],
+            'new_values'    => [
+                'rfa_reference'       => $rfa_ref,
+                'status'              => $record->status,
+                'assigned_to_role_id' => $record->assigned_to_role_id,
+            ],
+            'remarks'       => " Viewed File Link / Download File . file referene {$rfa_ref}.",
+        ]);
+
+        ActionTakenLog::create([
+            'user_id'       => $user?->id,
+            'rfa_reference' => $rfa_ref,
+            'subject_type'  => $subjectModel::class,
+            'subject_id'    => $subjectModel->id,
+            'action'        => "Updated status to {$status}",
+            'remarks'       => ($user?->name ?? 'System') ." Clicked File / Downloaded File Link {$status} for RFA {$rfa_ref}.",
+        ]);
+
+        ActivityLog::create([
+            'user_id'       => $user?->id,
+            'rfa_reference' => $rfa_ref,
+            'event'         => 'Viewed File Link / Download File',
+            'description'   => ($user?->name ?? 'System') . " Clicked File / Downloaded File Link {$status} for {$rfa_ref}.",
+            'ip_address'    => $request->ip(),
+            'user_agent'    => $request->userAgent(),
+        ]);
+
+        AuditLog::create([
+            'user_id'        => $user?->id,
+            'rfa_reference'  => $rfa_ref,
+            'auditable_type' => $subjectModel::class,
+            'auditable_id'   => $subjectModel->id,
+            'event'          => 'View File Link / Download',
+            'metadata'       => $subjectModel->toArray(),
+            'url'            => $request->fullUrl(),
+            'ip_address'     => $request->ip(),
+            'user_agent'     => $request->userAgent(),
+        ]);
+
+    return response()->json(['message' => 'Clicked File / Downloaded File Link successfully']);
+
+
 }
 
     public function store(Request $request)
@@ -1085,6 +1159,7 @@ public function assignToArtist(Request $request)
         
         $isAlreadyAssigned = CommercialArtist::where('user_id', $artist->emp_id)
             ->where('status', CommercialArtist::STATUS_ASSIGNED)
+            ->where('action_status', '!=','pause')
             ->where($activeForeignKey, '!=', $artwork->item_code)
             ->exists();
 
@@ -1629,6 +1704,36 @@ public function reassignArtist(Request $request)
     }
 
     return redirect()->route('gd_supervisor')->with('success', 'Item Re-assigned To Artist!');
+}
+
+
+public function addCompanion(Request $request)
+{
+    $validated = $request->validate([
+        'item_code'     => 'required|string|max:255',
+        'rfa_reference' => 'nullable|string|max:255',
+        'companions'    => 'required|array|min:1',
+        'companions.*'  => 'required|string',
+    ]);
+
+    foreach ($validated['companions'] as $empId) {
+        Companion::updateOrCreate(
+            [
+                'item_code' => $validated['item_code'],
+                'user_id'   => $empId,
+            ],
+            [
+                'rfa_reference' => $validated['rfa_reference'] ?? null,
+                'status'        => 'active',
+                'added_by'      => Auth::user()->emp_id ?? Auth::id(),
+            ]
+        );
+    }
+
+    return response()->json([
+        'status'  => 'success',
+        'message' => 'Companion(s) added successfully.'
+    ]);
 }
 
 public function gdActionTaken(Request $request){

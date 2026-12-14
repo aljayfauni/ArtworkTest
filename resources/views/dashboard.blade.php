@@ -130,9 +130,9 @@
                         <div class="text-uppercase font-weight-bold text-muted small">In Progress Now</div>
                         <div class="d-flex align-items-center mt-2">
                             <h3 class="m-0 font-weight-bold text-dark mr-2" id="kpi-in-progress">0</h3>
-                            <span class="badge badge-success px-2 py-1" style="border-radius: 999px;">
+                            {{-- <span class="badge badge-success px-2 py-1" style="border-radius: 999px;">
                                 <i class="fas fa-circle mr-1 small"></i>Live
-                            </span>
+                            </span> --}}
                         </div>
                         <small class="text-muted d-block mt-1">Active timers running</small>
                     </div>
@@ -148,7 +148,7 @@
                         <div class="text-uppercase font-weight-bold text-muted small">Artists Working</div>
                         <div class="d-flex align-items-baseline mt-2">
                             <h3 class="m-0 font-weight-bold text-dark mr-1" id="kpi-artists-working">0</h3>
-                            <span class="text-muted small" id="kpi-artists-total">/ 0 total</span>
+                            {{-- <span class="text-muted small" id="kpi-artists-total">/ 0 total</span> --}}
                         </div>
                         <small class="text-muted d-block mt-1">Active sessions today</small>
                     </div>
@@ -184,9 +184,9 @@
                         <div class="text-uppercase font-weight-bold text-muted small">Queue</div>
                         <div class="d-flex align-items-center mt-2">
                             <h3 class="m-0 font-weight-bold text-dark mr-2" id="kpi-queue-paused">0</h3>
-                            <span class="badge badge-warning px-2 py-1" style="border-radius: 999px;">
+                            {{-- <span class="badge badge-warning px-2 py-1" style="border-radius: 999px;">
                                 {{ $totalque ?? 0 }}
-                            </span>
+                            </span> --}}
                         </div>
                         <small class="text-muted d-block mt-1" id="kpi-queue-breakdown">0 unassigned, 0 paused</small>
                     </div>
@@ -199,7 +199,7 @@
 
         {{-- Live Queue & Artist Workload --}}
         <div class="row">
-            <div class="col-xl-8 col-lg-12 mb-4">
+            <div class="col-xl-12 col-lg-12 mb-4">
                 <div class="pcc-card p-3 p-md-4">
                     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                         <h5 class="m-0 font-weight-bold text-dark">
@@ -267,7 +267,7 @@
         </div>
             </div>
 
-            <div class="col-xl-4 col-lg-12 mb-4">
+            {{-- <div class="col-xl-4 col-lg-12 mb-4">
                 <div class="pcc-card p-3 p-md-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="m-0 font-weight-bold text-dark">
@@ -278,7 +278,7 @@
                     </div>
                     <div id="artistWorkloadList"></div>
                 </div>
-            </div>
+            </div> --}}
 
             
         </div>

@@ -439,12 +439,15 @@
                     <thead>
                         <tr>
                             <th>Item Code #</th>
+                            <th>Rfa Ref</th>
                             <th>Client Name</th>
-                            <th>Sender (AO)</th>
+                            {{-- <th>Sender (AO)</th> --}}
                             <th>File Info & Brief</th>
                             <th>File Access Link</th>
                             <th>Status</th>
-                            <th style="min-width: 240px;">View Artwork</th>
+                            <th>Actions</th>
+                            {{-- <th>Info</th> --}}
+                            {{-- <th style="min-width: 240px;">View Artwork</th> --}}
                         </tr>
                     </thead>
                     <tbody id="artistTaskTableBody">
@@ -476,12 +479,16 @@
                     <thead>
                         <tr>
                             <th>Item Code #</th>
+                            <th>Rfa Ref</th>
                             <th>Client Name</th>
-                            <th>Sender (AO)</th>
+                            {{-- <th>Sender (AO)</th> --}}
                             <th>File Info & Brief</th>
                             <th>File Access Link</th>
                             <th>Status</th>
-                            <th style="min-width: 240px;">View Artwork</th>
+                                <th>Action</th>
+                            
+                            
+                            {{-- <th style="min-width: 240px;">View Artwork</th> --}}
                         </tr>
                     </thead>
                     <tbody id="artistTaskTableBody2">
@@ -660,14 +667,241 @@
 // });
 
 
-var FileSendLinkTable = $('#MyArtworkList').DataTable({
-    responsive: true,
+// var FileSendLinkTable = $('#MyArtworkList').DataTable({
+//     responsive: true,
+//     lengthChange: true,
+//     autoWidth: false,
+//     serverSide: true,
+//     processing: true,
+//     order: [[4, 'desc']],
+//     // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+//     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
+//          '<"row"<"col-md-12"tr>>' +
+//          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
+         
+//     language: {
+//         search: "_INPUT_",
+//         searchPlaceholder: "Search records...",
+//         lengthMenu: "Show _MENU_ entries",
+//         processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>'
+//     },
+//     ajax: {
+//         url: "{{ route('getAllMyArtworkList') }}",
+//         type: 'GET'
+//     },
+//     columns: [
+//         { data: 'item_code' },
+//         { data: 'client_name' },
+//          { data: 'ao_name' },
+//         { data:'item_description' },
+//         // { data: 'ao_name' },
+
+//         // Shared File / Link Column (Styled as Inspect Link Button)
+//         {
+//             data: 'file_link',
+//             render: function(data, type, row) {
+//                 if (!data) return '<span class="text-muted">N/A</span>';
+
+//                 return `
+//                     <a href="${data}" 
+//                        class="btn btn-xs btn-outline-info file-link" 
+//                        data-id="${row.id}" 
+//                        target="_blank">
+//                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
+//                     </a>
+//                 `;
+//             }
+//         },
+
+//          { data: 'status' },
+//         // { data: 'created_at' },
+// // {
+// //     data: null,
+// //     orderable: false,
+// //     searchable: false,
+// //     render: function(data, type, row) {
+// //         const id = row.item_code;
+// //         const storageKey = `dt_timer_${id}`;
+        
+// //         // Initialize global tracking structures if missing
+// //         window.tableTimers = window.tableTimers || {};
+
+// //         // Define persistent state engine handlers once globally
+// //         if (!window.timerHandlersRegistered) {
+            
+// //             // Helper to get state safely from localStorage
+// //             window.getTimerState = function(itemId) {
+// //                 const saved = localStorage.getItem(`dt_timer_${itemId}`);
+// //                 return saved ? JSON.parse(saved) : { running: false, accumulated: 0, startTime: null };
+// //             };
+
+// //             // Helper to save state to localStorage
+// //             window.setTimerState = function(itemId, state) {
+// //                 localStorage.setItem(`dt_timer_${itemId}`, JSON.stringify(state));
+// //             };
+
+// //             window.startRowTimer = function(itemId) {
+// //                 let state = window.getTimerState(itemId);
+// //                 if (state.running && window.tableTimers[itemId]) return; // Already actively ticking
+
+// //                 if (!state.running) {
+// //                     state.running = true;
+// //                     state.startTime = Date.now();
+// //                     window.setTimerState(itemId, state);
+// //                 }
+
+// //                 const displayEl = document.getElementById(`display-${itemId}`);
+                
+// //                 window.tableTimers[itemId] = setInterval(() => {
+// //                     const currentState = window.getTimerState(itemId);
+// //                     if (!currentState.running) return;
+
+// //                     // Calculate true elapsed time based on system wall-clock difference
+// //                     const elapsedMs = Date.now() - currentState.startTime;
+// //                     const totalSeconds = Math.floor((currentState.accumulated + elapsedMs) / 1000);
+                    
+// //                     let hrs = Math.floor(totalSeconds / 3600);
+// //                     let mins = Math.floor((totalSeconds % 3600) / 60);
+// //                     let secs = totalSeconds % 60;
+                    
+// //                     const pad = (val) => String(val).padStart(2, '0');
+// //                     if (displayEl) {
+// //                         displayEl.innerText = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+// //                     }
+// //                 }, 1000);
+// //             };
+
+// //             window.pauseRowTimer = function(itemId) {
+// //                 clearInterval(window.tableTimers[itemId]);
+// //                 window.tableTimers[itemId] = null;
+
+// //                 let state = window.getTimerState(itemId);
+// //                 if (state.running) {
+// //                     state.accumulated += (Date.now() - state.startTime);
+// //                     state.running = false;
+// //                     state.startTime = null;
+// //                     window.setTimerState(itemId, state);
+// //                 }
+// //             };
+
+// //             window.stopRowTimer = function(itemId) {
+// //                 clearInterval(window.tableTimers[itemId]);
+// //                 window.tableTimers[itemId] = null;
+// //                 localStorage.removeItem(`dt_timer_${itemId}`);
+                
+// //                 const displayEl = document.getElementById(`display-${itemId}`);
+// //                 if (displayEl) {
+// //                     displayEl.innerText = "00:00:00";
+// //                 }
+// //             };
+
+// //             window.timerHandlersRegistered = true;
+// //         }
+
+// //         // --- RENDER TIME COMPUTE LAYER ---
+// //         // Instantly read standard persistent state to render initial plain HTML correctly
+// //         const savedState = window.getTimerState(id);
+// //         let totalRenderSeconds = Math.floor(savedState.accumulated / 1000);
+
+// //         if (savedState.running && savedState.startTime) {
+// //             const currentSessionElapsed = Date.now() - savedState.startTime;
+// //             totalRenderSeconds = Math.floor((savedState.accumulated + currentSessionElapsed) / 1000);
+            
+// //             // Auto-trigger interval loop loop on row re-render/load if state is running
+// //             setTimeout(() => window.startRowTimer(id), 50);
+// //         }
+
+// //         let hrs = Math.floor(totalRenderSeconds / 3600);
+// //         let mins = Math.floor((totalRenderSeconds % 3600) / 60);
+// //         let secs = totalRenderSeconds % 60;
+// //         const pad = (val) => String(val).padStart(2, '0');
+// //         const initialFormattedTime = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+
+// //         // Build AdminLTE styled template elements
+// //         return `
+// //             <div class="d-flex flex-column" style="gap: 6px;">
+// //                 <div class="d-flex align-items-center justify-content-between p-1 bg-light border rounded">
+// //                     <span class="badge badge-dark font-weight-bold p-2" id="display-${id}" style="font-size: 14px; min-width: 75px;">
+// //                         ${initialFormattedTime}
+// //                     </span>
+// //                     <div class="btn-group btn-group-toggle ml-2">
+// //                         <button type="button" class="btn btn-xs btn-success" onclick="startRowTimer('${id}')" title="Start">
+// //                             <i class="fas fa-play"></i>
+// //                         </button>
+// //                         <button type="button" class="btn btn-xs btn-warning" onclick="pauseRowTimer('${id}')" title="Pause">
+// //                             <i class="fas fa-pause"></i>
+// //                         </button>
+// //                         <button type="button" class="btn btn-xs btn-danger" onclick="stopRowTimer('${id}')" title="Stop/Reset">
+// //                             <i class="fas fa-stop"></i>
+// //                         </button>
+// //                     </div>
+// //                 </div>
+
+// //             </div>
+// //         `;
+// //     }
+// // },
+//                {
+//             data: 'artwork_details', 
+//             orderable: false, 
+//             searchable: false, 
+//             render: function (data,type,row) {
+               
+//                 var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}";
+//                 editUrl = editUrl.replace(':item_id', data);
+
+//                 // return '<button type="button" class="btn btn-xs btn-info edit-btn" data-url="' + editUrl + '">' +
+//                 //             '<i class="fas fa-edit mr-1"></i> View' +
+//                 //        '</button>';
+
+//                 // if(row.status =="Submitted"){
+//                             return '<button type="button" class="btn btn-xs btn-info view-btn" data-url="' + editUrl + '">' +
+//                                '<i class="fas  mr-1"></i> View Artwork Details' +
+//                            '</button>';
+//                     // }
+//                     //  return '';
+//             }
+//         },
+//         //view artwork 
+//         {
+//             data: null,
+//             orderable: false,
+//             searchable: false,
+
+//             render: function(data, type, row) {
+//                 // If an artist is assigned, show their name inside a badge/text
+               
+//             return `
+//                 <a href="${"{{ route('artwork', ':id') }}".replace(':id', row.item_code)}" 
+//                     class="btn btn-xs btn-outline-info " 
+//                     data-id="${row.item_code}" 
+//                     target="_blank">
+//                     <i class="fas fa-eye mr-1"></i> View Artwork
+//                 </a>
+                
+//                 <a href="${"{{ route('timeline', ':id') }}".replace(':id', row.item_code)}" 
+//                 class="btn btn-xs btn-outline-info " 
+//                 data-id="${row.item_code}" 
+//                 target="_blank">
+//                     <i class="fas fa-eye mr-1"></i> View TimeLine
+//                 </a>
+//                 `;
+            
+//             }
+//         },
+        
+//     ]
+// });
+
+var MyArtworkListTable = $('#MyArtworkList').DataTable({
+    responsive: false,    // Prevents the '+' button from ever appearing
+    scrollX: false,       // Handled cleanly by Bootstrap's .table-responsive wrapper
+    autoWidth: false,     // Prevents bloated inline widths
     lengthChange: true,
-    autoWidth: false,
     serverSide: true,
     processing: true,
-    order: [[4, 'desc']],
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+    order: [[0, 'desc']], // Sorts by 'item_code' (1st column)
+    
     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
          '<"row"<"col-md-12"tr>>' +
          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
@@ -683,197 +917,193 @@ var FileSendLinkTable = $('#MyArtworkList').DataTable({
         type: 'GET'
     },
     columns: [
-        { data: 'item_code' },
-        { data: 'client_name' },
-         { data: 'ao_name' },
-        { data:'item_description' },
-        // { data: 'ao_name' },
-
-        // Shared File / Link Column (Styled as Inspect Link Button)
-        {
-            data: 'file_link',
+        // 1. Clickable Item Code (Shortcut to Details)
+        { 
+            data: 'item_code', 
+            className: 'font-weight-bold text-nowrap',
             render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
+         { 
+            data: 'rfa_reference', 
+            className: 'font-weight-bold text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
+        { data: 'client_name' },
+        // { data: 'ao_name' },
+        { data: 'item_description' },
+
+        // 5. Status Badge
+       
+            {data: 'file_link',
+             render: function(data, type, row) {
                 if (!data) return '<span class="text-muted">N/A</span>';
 
                 return `
-                    <a href="${data}" 
+                     <a href="${data}" 
                        class="btn btn-xs btn-outline-info file-link" 
                        data-id="${row.id}" 
                        target="_blank">
                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
-                    </a>
-                `;
+                     </a>
+                 `;
             }
         },
-
-         { data: 'status' },
-        // { data: 'created_at' },
-// {
-//     data: null,
-//     orderable: false,
-//     searchable: false,
-//     render: function(data, type, row) {
-//         const id = row.item_code;
-//         const storageKey = `dt_timer_${id}`;
-        
-//         // Initialize global tracking structures if missing
-//         window.tableTimers = window.tableTimers || {};
-
-//         // Define persistent state engine handlers once globally
-//         if (!window.timerHandlersRegistered) {
-            
-//             // Helper to get state safely from localStorage
-//             window.getTimerState = function(itemId) {
-//                 const saved = localStorage.getItem(`dt_timer_${itemId}`);
-//                 return saved ? JSON.parse(saved) : { running: false, accumulated: 0, startTime: null };
-//             };
-
-//             // Helper to save state to localStorage
-//             window.setTimerState = function(itemId, state) {
-//                 localStorage.setItem(`dt_timer_${itemId}`, JSON.stringify(state));
-//             };
-
-//             window.startRowTimer = function(itemId) {
-//                 let state = window.getTimerState(itemId);
-//                 if (state.running && window.tableTimers[itemId]) return; // Already actively ticking
-
-//                 if (!state.running) {
-//                     state.running = true;
-//                     state.startTime = Date.now();
-//                     window.setTimerState(itemId, state);
-//                 }
-
-//                 const displayEl = document.getElementById(`display-${itemId}`);
-                
-//                 window.tableTimers[itemId] = setInterval(() => {
-//                     const currentState = window.getTimerState(itemId);
-//                     if (!currentState.running) return;
-
-//                     // Calculate true elapsed time based on system wall-clock difference
-//                     const elapsedMs = Date.now() - currentState.startTime;
-//                     const totalSeconds = Math.floor((currentState.accumulated + elapsedMs) / 1000);
-                    
-//                     let hrs = Math.floor(totalSeconds / 3600);
-//                     let mins = Math.floor((totalSeconds % 3600) / 60);
-//                     let secs = totalSeconds % 60;
-                    
-//                     const pad = (val) => String(val).padStart(2, '0');
-//                     if (displayEl) {
-//                         displayEl.innerText = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-//                     }
-//                 }, 1000);
-//             };
-
-//             window.pauseRowTimer = function(itemId) {
-//                 clearInterval(window.tableTimers[itemId]);
-//                 window.tableTimers[itemId] = null;
-
-//                 let state = window.getTimerState(itemId);
-//                 if (state.running) {
-//                     state.accumulated += (Date.now() - state.startTime);
-//                     state.running = false;
-//                     state.startTime = null;
-//                     window.setTimerState(itemId, state);
-//                 }
-//             };
-
-//             window.stopRowTimer = function(itemId) {
-//                 clearInterval(window.tableTimers[itemId]);
-//                 window.tableTimers[itemId] = null;
-//                 localStorage.removeItem(`dt_timer_${itemId}`);
-                
-//                 const displayEl = document.getElementById(`display-${itemId}`);
-//                 if (displayEl) {
-//                     displayEl.innerText = "00:00:00";
-//                 }
-//             };
-
-//             window.timerHandlersRegistered = true;
-//         }
-
-//         // --- RENDER TIME COMPUTE LAYER ---
-//         // Instantly read standard persistent state to render initial plain HTML correctly
-//         const savedState = window.getTimerState(id);
-//         let totalRenderSeconds = Math.floor(savedState.accumulated / 1000);
-
-//         if (savedState.running && savedState.startTime) {
-//             const currentSessionElapsed = Date.now() - savedState.startTime;
-//             totalRenderSeconds = Math.floor((savedState.accumulated + currentSessionElapsed) / 1000);
-            
-//             // Auto-trigger interval loop loop on row re-render/load if state is running
-//             setTimeout(() => window.startRowTimer(id), 50);
-//         }
-
-//         let hrs = Math.floor(totalRenderSeconds / 3600);
-//         let mins = Math.floor((totalRenderSeconds % 3600) / 60);
-//         let secs = totalRenderSeconds % 60;
-//         const pad = (val) => String(val).padStart(2, '0');
-//         const initialFormattedTime = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-
-//         // Build AdminLTE styled template elements
-//         return `
-//             <div class="d-flex flex-column" style="gap: 6px;">
-//                 <div class="d-flex align-items-center justify-content-between p-1 bg-light border rounded">
-//                     <span class="badge badge-dark font-weight-bold p-2" id="display-${id}" style="font-size: 14px; min-width: 75px;">
-//                         ${initialFormattedTime}
-//                     </span>
-//                     <div class="btn-group btn-group-toggle ml-2">
-//                         <button type="button" class="btn btn-xs btn-success" onclick="startRowTimer('${id}')" title="Start">
-//                             <i class="fas fa-play"></i>
-//                         </button>
-//                         <button type="button" class="btn btn-xs btn-warning" onclick="pauseRowTimer('${id}')" title="Pause">
-//                             <i class="fas fa-pause"></i>
-//                         </button>
-//                         <button type="button" class="btn btn-xs btn-danger" onclick="stopRowTimer('${id}')" title="Stop/Reset">
-//                             <i class="fas fa-stop"></i>
-//                         </button>
-//                     </div>
-//                 </div>
-
-//             </div>
-//         `;
-//     }
-// },
-
-        //view artwork 
+         { 
+            data: 'status', 
+            className: 'text-nowrap',
+            render: function(data) {
+                let badgeClass = 'badge-secondary';
+                if (data === 'GD Assess' || data === 'Submitted') badgeClass = 'badge-info';
+                if (data === 'For Revision') badgeClass = 'badge-warning';
+                if (data === 'Assigned To Artist') badgeClass = 'badge-primary';
+                return `<span class="badge ${badgeClass} px-2 py-1">${data}</span>`;
+            }
+        },
+        // 6. Unified Action Column: Review Details + Inspect Link + Check Artwork + View Timeline
         {
-            data: null,
-            orderable: false,
+            data: 'artwork_details', 
+            orderable: false, 
             searchable: false,
-
+            className: 'text-right text-nowrap',
             render: function(data, type, row) {
-                // If an artist is assigned, show their name inside a badge/text
-               
-            return `
-                <a href="${"{{ route('artwork', ':id') }}".replace(':id', row.item_code)}" 
-                    class="btn btn-xs btn-outline-info " 
-                    data-id="${row.item_code}" 
-                    target="_blank">
-                    <i class="fas fa-eye mr-1"></i> View Artwork
-                </a>
-                
-                <a href="${"{{ route('timeline', ':id') }}".replace(':id', row.item_code)}" 
-                class="btn btn-xs btn-outline-info " 
-                data-id="${row.item_code}" 
-                target="_blank">
-                    <i class="fas fa-eye mr-1"></i> View TimeLine
-                </a>
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', data);
+                var artworkUrl = "{{ route('artwork', ':id') }}".replace(':id', row.item_code);
+                var timelineUrl = "{{ route('timeline', ':id') }}".replace(':id', row.item_code);
+
+                // Include Inspect Link at the top of the dropdown if file_link exists
+                let fileItem = row.file_link
+                    ? `<a class="dropdown-item file-link" href="${row.file_link}" data-id="${row.id}" target="_blank">
+                           <i class="fas fa-external-link-alt text-info mr-2"></i> Inspect Link
+                       </a>
+                       <div class="dropdown-divider"></div>`
+                    : '';
+
+                return `
+                    <div class="btn-group">
+                        <!-- Primary Button -->
+                        <button type="button" class="btn btn-xs btn-primary view-btn" data-url="${editUrl}">
+                            Review Details <i class="fas fa-arrow-right ml-1"></i>
+                        </button>
+                        
+                        <!-- Split Dropdown Toggle (Added data-boundary="window" to prevent clipping) -->
+                        <button type="button" class="btn btn-xs btn-outline-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
+                            <span class="sr-only">More Actions</span>
+                        </button>
+                        
+                        <!-- Dropdown Menu with all secondary actions -->
+                        <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                            ${fileItem}
+                            <a class="dropdown-item" href="${artworkUrl}" data-id="${row.item_code}" target="_blank">
+                                <i class="fas fa-eye text-info mr-2"></i> Go to Artwork
+                            </a>
+                            <a class="dropdown-item" href="${timelineUrl}" data-id="${row.item_code}" target="_blank">
+                                <i class="fas fa-history text-secondary mr-2"></i> View Timeline
+                            </a>
+                        </div>
+                    </div>
                 `;
-            
             }
-        },
-        
+        }
     ]
 });
 
+
+
+// var FileSendLinkTableCompanion = $('#MyArtworkListCompanion').DataTable({
+//     responsive: true,
+//     lengthChange: true,
+//     autoWidth: false,
+//     serverSide: true,
+//     processing: true,
+//     order: [[4, 'desc']],
+//     // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+//     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
+//          '<"row"<"col-md-12"tr>>' +
+//          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
+         
+//     language: {
+//         search: "_INPUT_",
+//         searchPlaceholder: "Search records...",
+//         lengthMenu: "Show _MENU_ entries",
+//         processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>'
+//     },
+//     ajax: {
+//         url: "{{ route('getAllMyArtworkCompanion') }}",
+//         type: 'GET'
+//     },
+//     columns: [
+//         { data: 'item_code' },
+//         { data: 'client_name' },
+//          { data: 'ao_name' },
+//         { data:'item_description' },
+//         // { data: 'ao_name' },
+
+//         // Shared File / Link Column (Styled as Inspect Link Button)
+//         {
+//             data: 'file_link',
+//             render: function(data, type, row) {
+//                 if (!data) return '<span class="text-muted">N/A</span>';
+
+//                 return `
+//                     <a href="${data}" 
+//                        class="btn btn-xs btn-outline-info file-link" 
+//                        data-id="${row.id}" 
+//                        target="_blank">
+//                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
+//                     </a>
+//                 `;
+//             }
+//         },
+
+//          { data: 'status' },
+
+
+//         //view artwork 
+//         {
+//             data: null,
+//             orderable: false,
+//             searchable: false,
+
+//             render: function(data, type, row) {
+//                 // If an artist is assigned, show their name inside a badge/text
+               
+//             return `
+//                 <a href="${"{{ route('artwork', ':id') }}".replace(':id', row.item_code)}" 
+//                     class="btn btn-xs btn-outline-info " 
+//                     data-id="${row.item_code}" 
+//                     target="_blank">
+//                     <i class="fas fa-eye mr-1"></i> View Artwork
+//                 </a>
+                
+//                 <a href="${"{{ route('timeline', ':id') }}".replace(':id', row.item_code)}" 
+//                 class="btn btn-xs btn-outline-info " 
+//                 data-id="${row.item_code}" 
+//                 target="_blank">
+//                     <i class="fas fa-eye mr-1"></i> View TimeLine
+//                 </a>
+//                 `;
+            
+//             }
+//         },
+        
+//     ]
+// });
+
 var FileSendLinkTableCompanion = $('#MyArtworkListCompanion').DataTable({
-    responsive: true,
+    responsive: false,    // Disables the '+' toggle icon
+    scrollX: false,       // Handled cleanly by Bootstrap's .table-responsive wrapper
+    autoWidth: false,     // Prevents bloated inline column widths
     lengthChange: true,
-    autoWidth: false,
     serverSide: true,
     processing: true,
-    order: [[4, 'desc']],
-    // Custom DOM layout: places length menu & search on top, table in middle, info & pagination at bottom
+    order: [[0, 'desc']], // Sorts by 'item_code' (1st column)
+    
     dom: '<"row p-3 align-items-center"<"col-md-6"l><"col-md-6"f>>' +
          '<"row"<"col-md-12"tr>>' +
          '<"row p-3 align-items-center"<"col-md-5"i><"col-md-7"p>>',
@@ -889,61 +1119,150 @@ var FileSendLinkTableCompanion = $('#MyArtworkListCompanion').DataTable({
         type: 'GET'
     },
     columns: [
-        { data: 'item_code' },
-        { data: 'client_name' },
-         { data: 'ao_name' },
-        { data:'item_description' },
-        // { data: 'ao_name' },
-
-        // Shared File / Link Column (Styled as Inspect Link Button)
-        {
-            data: 'file_link',
+        // 1. Clickable Item Code (Direct shortcut to View Artwork)
+             { 
+            data: 'item_code', 
+            className: 'font-weight-bold text-nowrap',
             render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
+                   { 
+            data: 'rfa_reference', 
+            className: 'font-weight-bold text-nowrap',
+            render: function(data, type, row) {
+                var editUrl = "{{ route('getArtworkFileDetail', ':item_id') }}".replace(':item_id', row.rfa_reference);
+                return `<a href="javascript:void(0)" class="text-primary view-btn" data-url="${editUrl}">${data}</a>`;
+            }
+        },
+        { data: 'client_name' },
+        // { data: 'ao_name' },
+        { data: 'item_description' },
+
+          {data: 'file_link',
+             render: function(data, type, row) {
                 if (!data) return '<span class="text-muted">N/A</span>';
 
                 return `
-                    <a href="${data}" 
+                     <a href="${data}" 
                        class="btn btn-xs btn-outline-info file-link" 
                        data-id="${row.id}" 
                        target="_blank">
                         <i class="fas fa-external-link-alt mr-1"></i> Inspect Link
-                    </a>
-                `;
+                     </a>
+                 `;
             }
         },
 
-         { data: 'status' },
+        // 5. Status Badge
+        { 
+            data: 'status', 
+            className: 'text-nowrap',
+            render: function(data) {
+                let badgeClass = 'badge-secondary';
+                if (data === 'GD Assess' || data === 'Submitted') badgeClass = 'badge-info';
+                if (data === 'For Revision') badgeClass = 'badge-warning';
+                if (data === 'Assigned To Artist') badgeClass = 'badge-primary';
+                return `<span class="badge ${badgeClass} px-2 py-1">${data}</span>`;
+            }
+        },
 
-
-        //view artwork 
+        // 6. Unified Action Column: View Artwork + Split Dropdown (View Timeline & Inspect Link)
         {
             data: null,
             orderable: false,
             searchable: false,
-
+            className: 'text-right text-nowrap',
             render: function(data, type, row) {
-                // If an artist is assigned, show their name inside a badge/text
-               
-            return `
-                <a href="${"{{ route('artwork', ':id') }}".replace(':id', row.item_code)}" 
-                    class="btn btn-xs btn-outline-info " 
-                    data-id="${row.item_code}" 
-                    target="_blank">
-                    <i class="fas fa-eye mr-1"></i> View Artwork
-                </a>
-                
-                <a href="${"{{ route('timeline', ':id') }}".replace(':id', row.item_code)}" 
-                class="btn btn-xs btn-outline-info " 
-                data-id="${row.item_code}" 
-                target="_blank">
-                    <i class="fas fa-eye mr-1"></i> View TimeLine
-                </a>
+                var artworkUrl = "{{ route('artwork_companion', ':id') }}".replace(':id', row.item_code);
+                var timelineUrl = "{{ route('timeline', ':id') }}".replace(':id', row.item_code);
+
+                let fileItem = row.file_link
+                    ? `<div class="dropdown-divider"></div>
+                       <a class="dropdown-item file-link" href="${row.file_link}" data-id="${row.id}" target="_blank">
+                           <i class="fas fa-external-link-alt text-info mr-2"></i> Inspect Link
+                       </a>`
+                    : '';
+
+                return `
+                    <div class="btn-group">
+                        <!-- Primary Action -->
+                        <a href="${artworkUrl}" class="btn btn-xs btn-primary" data-id="${row.item_code}" target="_blank">
+                            View Artwork <i class="fas fa-arrow-right ml-1"></i>
+                        </a>
+                        
+                        <!-- Split Dropdown Toggle -->
+                        <button type="button" class="btn btn-xs btn-outline-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
+                            <span class="sr-only">More Actions</span>
+                        </button>
+                        
+                        <!-- Dropdown Menu -->
+                        <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                            <a class="dropdown-item" href="${timelineUrl}" data-id="${row.item_code}" target="_blank">
+                                <i class="fas fa-history text-secondary mr-2"></i> View Timeline
+                            </a>
+                            ${fileItem}
+                        </div>
+                    </div>
                 `;
-            
             }
-        },
-        
+        }
     ]
+});
+
+
+//View artwork details
+$('#MyArtworkList').on('click', '.view-btn', function() {
+    var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
+
+    // Step 1: Show confirmation choice prompt
+    Swal.fire({
+        title: 'Are you sure?',
+        text: "Do you want to open and view this artwork file record?",
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: 'Yes, proceed!',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+  if (result.isConfirmed) {
+            Swal.fire({
+                title: 'Loading...',
+                text: 'Please wait while we redirect you.',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+            window.location.href = targetUrl;
+        }
+    });
+});
+
+$('#MyArtworkListCompanion').on('click', '.view-btn', function() {
+    var targetUrl = $(this).data('url'); // Grab the dynamic URL from the clicked button
+    // console.log();
+    // Step 1: Show confirmation choice prompt
+    Swal.fire({
+        title: 'view this artwork file record?',
+        text: "",
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: 'Yes, proceed!',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+  if (result.isConfirmed) {
+            Swal.fire({
+                title: 'Loading...',
+                text: 'Please wait while we redirect you.',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+            window.location.href = targetUrl;
+        }
+    });
 });
 
 // Row selection & Data extraction event listener
