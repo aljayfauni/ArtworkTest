@@ -9,9 +9,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('commercial_artist', function (Blueprint $table) {
+            $table->string('item_code')->nullable();
+            $table->string('rfa_reference')->nullable();
+            $table->string('user_id')->nullable();
             $table->timestamp('assigned_at')->nullable();
             $table->timestamp('unassigned_at')->nullable();
             $table->integer('duration_minutes')->nullable();
+            $table->string('artwork_id')->nullable();
+             $table->string('action_status')->nullable();
+              $table->string('action_taken')->nullable();
+               
             $table->string('status')->default('Active');
         });
     }

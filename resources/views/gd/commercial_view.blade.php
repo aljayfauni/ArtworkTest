@@ -155,28 +155,25 @@
                     </div>
 
                     <div class="d-flex flex-wrap" style="gap: 8px;">
-                        @cannot('is-traffic')
-                        <button id="btnStart" type="button" class="btn btn-success timer-action" data-action="start">
-                            <i class="fas fa-play mr-1"></i> Start
-                        </button>
-
-                        <button id="btnPause" type="button" class="btn btn-warning timer-action" data-action="pause">
-                            <i class="fas fa-pause mr-1"></i> Pause
-                        </button>
-
-                         <button id="btnOnHold" type="button" class="btn btn-warning timer-action" data-action="pause">
-                            <i class="fas fa-pause mr-1"></i> On Hold
-                        </button>
-
-                        <button id="btnResume" type="button" class="btn btn-info timer-action" data-action="resume">
-                            <i class="fas fa-redo mr-1"></i> Resume
-                        </button>
-
-                        <button id="btnFinish" type="button" class="btn btn-success timer-action" data-action="finish">
-                            <i class="fas fa-check mr-1"></i> Finish Task
-                        </button>
-                        @endcannot
+                  @if(Gate::none(['is-traffic', 'is-supervisor', 'is-admin']))
+    <button id="btnStart" type="button" class="btn btn-success timer-action" data-action="start">
+        <i class="fas fa-play mr-1"></i> Start
+    </button>
+    <button id="btnPause" type="button" class="btn btn-warning timer-action" data-action="pause">
+        <i class="fas fa-pause mr-1"></i> Pause
+    </button>
+    <button id="btnOnHold" type="button" class="btn btn-warning timer-action" data-action="pause">
+        <i class="fas fa-pause mr-1"></i> On Hold
+    </button>
+    <button id="btnResume" type="button" class="btn btn-info timer-action" data-action="resume">
+        <i class="fas fa-redo mr-1"></i> Resume
+    </button>
+    <button id="btnFinish" type="button" class="btn btn-success timer-action" data-action="finish">
+        <i class="fas fa-check mr-1"></i> Finish Task
+    </button>
+@endif
                     @can('is-supervisor')
+                    @if($artwork->status =="finish" || $artwork->status =="Finished")
                         <button type="button" 
                         class="btn btn-success btn-sm btn-supervisor-submit-to-ao"
                         data-id="{{ $artwork->rfa_reference }}"
@@ -186,6 +183,7 @@
                         data-client-name="{{ $artwork->client_name }}">
                     <i class="fas fa-paper-plane mr-1"></i> Submit Artwork To Ao
                 </button>
+                @endif
                     @endcan
                     </div>
            

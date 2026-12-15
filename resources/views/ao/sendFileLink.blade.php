@@ -372,7 +372,7 @@
                         <div class="row">
                    
                             <!-- Client Name Field -->
-                        {{-- <div class="form-group col-md-6">
+                        <div class="form-group col-md-6">
                             <label class="text-uppercase text-xs text-muted font-weight-bold">Client Name <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -380,8 +380,8 @@
                               
                                 <input type="text" name="client_name[]" class="form-control" placeholder="Enter Client Name" required>
                             </div>
-                        </div> --}}
-
+                        </div>
+{{-- 
                   <div class="form-group col-80 col-md-6">
                             <label class="text-uppercase text-xs text-muted font-weight-bold" for="client_name_customer_code">Client Name</label>
                             <div class="input-group flex-nowrap">
@@ -392,7 +392,9 @@
                                     <option value="" disabled selected>-- Select Client --</option>
                                 </select>
                             </div>
-                        </div>
+                        </div> --}}
+
+                        <input type="text" name="customer_code" id="customer_id" class="form-control" placeholder="customer_code" readonly>
 
                                 {{-- <div class="form-group col-md-6">
                             <label class="text-uppercase text-xs text-muted font-weight-bold">Item Code <span class="text-danger">*</span></label>
@@ -407,7 +409,7 @@
 
                             <!-- File Link / Item Description Field -->
                             <div class="form-group col-md-6">
-                                <label class="text-uppercase text-xs text-muted font-weight-bold">File Link / Description <span class="text-danger">*</span></label>
+                                <label class="text-uppercase text-xs text-muted font-weight-bold">File Link <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-file-alt"></i></span>
@@ -496,7 +498,7 @@
                             <div class="input-group-prepend">
                                 <span class="input-group-text"><i class="fas fa-code"></i></span>
                             </div>
-                            <input type="text" name="item_code[]" class="form-control" placeholder="e.g. ITM-99201" required>
+                            <input type="text" name="item_code[]" class="form-control" placeholder="" required>
                         </div>
                     </div>
 
@@ -621,6 +623,7 @@
                         {{-- <input type="text" name="image_type[]" class="form-control" placeholder="e.g. Vector / Raster"> --}}
                               <select name="image_type[]" class="form-control select2-email"  required>
                                     <option value="">--Select Image Type--</option>
+                                 
                                     <option value="Vector">Vector</option>
                                     <option value="Jpeg">JPEG</option>
                                     <option value="Png">PNG</option>
@@ -886,6 +889,26 @@
 //         cache: true
 //     }
 // });
+
+
+$('#client_name_customer_code').on('select2:select', function (e) {
+    const selectedData = e.params.data;
+    $('#customer_id').val(selectedData.eid || '');
+});
+
+
+$('#client_name_customer_code').on('select2:select', function (e) {
+    const selectedData = e.params.data;
+    const $row = $(this).closest('.row, tr, .form-row, .input-group').parent();
+
+    // Update the matching input within the same row, falling back to #customer_id
+    const $target = $row.find('input[name="customer_code[]"]').first();
+    if ($target.length) {
+        $target.val(selectedData.eid || '');
+    } else {
+        $('#customer_id').val(selectedData.eid || '');
+    }
+});
 
 $(function () {
     $('#client_name_customer_code').select2({

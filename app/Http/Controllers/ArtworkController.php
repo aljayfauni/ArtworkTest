@@ -12,6 +12,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ArtworkController extends Controller
 {
@@ -299,7 +300,32 @@ return view('ao.add_item_code', compact('item_detail', 'selectedEmails', 'users'
 }
 
 
+//traffic
+public function forRevisionReason(Request $request, string $ref)
+{
 
+dd($request);
+    $validated = $request->validate([
+        'remarks' => ['required', 'string', 'max:2000'],
+    ]);
 
+    $artwork = AoModel::where('rfa_reference', $ref)->firstOrFail();
+
+    DB::table('activity_logs')->insert([
+        'user_id'        => auth()->id(),
+        'event'          => 'for_revision',
+        'description'    => Auth::user()->name . 'Artwork for revision ',
+        'ip_address'     => $request->ip(),
+        'user_agent'     => $request->userAgent(),
+        'rfa_reference'  => $artwork->rfa_reference,
+        'status'         => 'For Revision',
+        'artwork_id'     => $artwork->id,
+        'remarks'        => $validated['remarks'],
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+
+    return response()->json(['message' => 'For Revision remarks saved.']);
+}
 
 }

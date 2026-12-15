@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AoFormController;
 use App\Http\Controllers\ArtistController;
+use App\Http\Controllers\ArtworkController;
 use App\Http\Controllers\FileSpecificationController;
 use App\Http\Controllers\FileVerificationController;
 use App\Http\Controllers\GdController;
@@ -199,6 +200,7 @@ Route::get('/artwork/getTotalHoursSpent/{id}', [ArtistController::class, 'getTot
 
 Route::post('/saveCustomlog', [ActivityLogController::class, 'saveCustomlog'])->name('saveCustomlog.save');
 
+Route::post('/forRevisionReason/{ref}', [ArtworkController::class, 'forRevisionReason'])->name('forRevisionReason');
 
             Route::get('/', function () {
         return redirect('/dashboard');

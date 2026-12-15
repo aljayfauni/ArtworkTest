@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use PharIo\Manifest\Email;
 
 class AoFormController extends Controller
@@ -199,8 +200,8 @@ class AoFormController extends Controller
       public function FileSendLinkShowAll()
     {
         try{
-           $fileSend = AoModel::orderBy('created_at', 'desc')->get();
-            // ->whereNotNull('item_code')
+           $fileSend = AoModel::orderBy('created_at', 'desc')
+             ->whereNotNull('item_code')->get();
             // ->where('item_code','!=','')->get();
             // dd($fileSend);
             
@@ -463,15 +464,26 @@ class AoFormController extends Controller
     });
 
      // 2. Send notifications OUTSIDE the transaction loop to the actual recipients
- foreach ($savedRecords as $record) {
-    // FIX: Pull the email directly from the database record property
-    $recipientUser = \App\Models\User::where('role_id', 3)->first();
+//  foreach ($savedRecords as $record) {
+//     // FIX: Pull the email directly from the database record property
+//     $recipientUser = \App\Models\User::where('role_id', 3)->first();
 
-    if ($recipientUser) {
-        $recipientUser->notify(new ArtWorkNotification($record,'ao_to_traffic'));
-    }
+//     if ($recipientUser) {
+//         $recipientUser->notify(new ArtWorkNotification($record,'ao_to_traffic'));
+//     }
+// }
+
+$recipients = User::where('role_id', 3)->get();
+
+if (auth()->check()) {
+    $recipients = $recipients->push(auth()->user())->unique('id');
 }
 
+if ($recipients->isNotEmpty()) {
+    foreach ($savedRecords as $record) {
+        Notification::send($recipients, new ArtWorkNotification($record, 'ao_to_traffic'));
+    }
+}
     // 2. Send email notification to all unique recipients across all submitted forms
     // if (!empty($allRecipientEmails)) {
     //     try {
@@ -534,6 +546,7 @@ public function store_without_itemcode(Request $request)
             $rfa_file_link->is_sent     = 1;
             $rfa_file_link->status      = "For File Verification";
             $rfa_file_link->assigned_to_role_id      = 3; 
+            $rfa_file_link->customer_code  = $request->customer_code ?? '';
             $rfa_file_link->save();
 
             // $this->logActivity($rfa_file_link, 'File Link Sent', $rfa_file_link->created_at);
@@ -553,6 +566,7 @@ public function store_without_itemcode(Request $request)
             $rfa_file_link_temp->is_sent       = 1;
             $rfa_file_link_temp->status        = "For File Verification";
             $rfa_file_link->assigned_to_role_id      = 3; //role id == 2 for supervisor
+            $rfa_file_link->customer_code  = $request->customer_code ?? '';
             $rfa_file_link_temp->save();
 
             // $this->logActivity($rfa_file_link_temp, 'File Link Save as Temporary, No Item Code yet', $rfa_file_link_temp->created_at);

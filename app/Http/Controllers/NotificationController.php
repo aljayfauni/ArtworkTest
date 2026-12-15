@@ -50,6 +50,7 @@ public function getNotificationPerUser(Request $request)
             ->take(15)
             ->get();
     $logs = $getAtworkLogs;
+    
 
     $unreadCount = $logs->filter(function ($log) {
         $status = $log->status ?? $log->file?->status;

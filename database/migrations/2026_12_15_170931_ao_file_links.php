@@ -36,19 +36,20 @@ return new class extends Migration
     Schema::create('ao_file_links', function (Blueprint $table) {
         $table->id();
         $table->unsignedBigInteger('item_id')->nullable();
-        $table->string('item_code', 100)->nullable();
-        $table->string('mo', 100)->nullable();
-        $table->string('ao_name', 50)->nullable();
-        $table->string('ao_user_id', 100)->nullable();
+        $table->string('item_code', 255)->nullable();
+        $table->string('customer_code',255)->nullable();
+        $table->string('mo', 255)->nullable();
+        $table->string('ao_name', 255)->nullable();
+        $table->string('ao_user_id',255)->nullable();
         $table->text('file_link');
-        $table->string('from_email', 100)->nullable();
-        $table->string('to_email', 100)->nullable();
-        $table->string('file_info', 500)->nullable();
+        $table->string('from_email', 255)->nullable();
+        $table->string('to_email', 255)->nullable();
+        $table->string('file_info',1000)->nullable();
         $table->string('description', 1500)->nullable();
         $table->dateTime('is_sent')->useCurrent();
         $table->dateTime('is_opened')->nullable();
         $table->timestamps(); // created_at and updated_at
-        $table->string('status', 50)->nullable();
+        $table->string('status', 255)->nullable();
 
         // Workflow & Revision Flags
         $table->boolean('approved')->default(false)->nullable();
@@ -58,29 +59,29 @@ return new class extends Migration
         $table->boolean('is_running')->default(false)->nullable();
 
         // Specifications & Dimensions
-        $table->string('spread_size', 100)->nullable();
-        $table->string('folded_size', 100)->nullable();
+        $table->string('spread_size', 255)->nullable();
+        $table->string('folded_size', 255)->nullable();
         $table->string('colors', 255)->nullable();
         $table->integer('num_of_colors')->nullable();
-        $table->string('image_type', 100)->nullable();
+        $table->string('image_type', 255)->nullable();
         $table->string('client_name', 255)->nullable();
-        $table->decimal('spread_h', 8, 2)->nullable();
-        $table->decimal('spread_w', 8, 2)->nullable();
-        $table->decimal('spread_l', 8, 2)->nullable();
-        $table->decimal('folded_h', 8, 2)->nullable();
-        $table->decimal('folded_w', 8, 2)->nullable();
-        $table->decimal('folded_l', 8, 2)->nullable();
+        $table->string('spread_h', 255)->nullable();
+        $table->string('spread_w', 255)->nullable();
+        $table->string('spread_l', 255)->nullable();
+        $table->string('folded_h', 255)->nullable();
+        $table->string('folded_w', 255)->nullable();
+        $table->string('folded_l', 255)->nullable();
 
         // Audit & Assignments
-        $table->string('created_by', 100)->nullable();
-        $table->string('updated_by', 100)->nullable();
-        $table->string('assigned_to_gd_supervisor', 100)->nullable();
+        $table->string('created_by', 255)->nullable();
+        $table->string('updated_by', 255)->nullable();
+        $table->string('assigned_to_gd_supervisor', 255)->nullable();
         $table->unsignedBigInteger('assigned_to_role_id')->nullable();
 
         // References & Additional Specs
 
-         $table->string('with_lsd', 500)->nullable();
-        $table->string('rfa_reference', 100)->nullable();
+        $table->string('with_lsd', 700)->nullable();
+        $table->string('rfa_reference', 255)->nullable();
         $table->string('application', 255)->nullable();
         $table->string('file_source', 255)->nullable();
         $table->string('file_source_other', 255)->nullable();
@@ -89,6 +90,7 @@ return new class extends Migration
         $table->text('other_specs3')->nullable();
         $table->text('text_specs')->nullable();
         $table->text('action_taken')->nullable();
+        $table->text('other_specs')->nullable();
         $table->text('gd_assess')->nullable();
     });
 }

@@ -102,7 +102,7 @@ public function FileRecievedLinkShowAll()
                 
               $fileRecieved = AoModel::whereNotNull('item_code')
                 ->whereIn('assigned_to_role_id', [1,2,3,4])
-                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist','pause','started','resume','finish','revision','ProofReading','ProofRead Approved','For Revision','For Artwork Revision','Submit To Ao','For Rework','Good To Print','Awaiting For Client Approval'])
+                ->whereIn('status', ['Verified', 'GD Assess', 'GD to Assign Artist','Assigned To Artist','pause','started','resume','finish','revision','ProofReading','ProofRead Approved','For Revisionss','For Artwork Revision','Submit To Ao','For Rework','Good To Print','Awaiting For Client Approval'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -1086,7 +1086,7 @@ public function saveFileVerification(Request $request)
 
 public function suppliedVerified_no_item_code(Request $request)
 {
-
+            
 
     try {
         // 1. Validate only primary fields
@@ -1118,7 +1118,8 @@ public function suppliedVerified_no_item_code(Request $request)
         $suppliedVerified->folded_h           = $request->input('folded_h_no_item_code');
         $suppliedVerified->folded_w           = $request->input('folded_w_no_item_code');
         $suppliedVerified->folded_l           = $request->input('folded_l_no_item_code');
-        
+    
+
         // Verification & Audit metrics
         $suppliedVerified->number_of_colors   = $request->input('number_of_colors_no_item_code');
         $suppliedVerified->verified_by_date   = $request->input('verified_by_date_no_item_code');
@@ -1131,12 +1132,11 @@ public function suppliedVerified_no_item_code(Request $request)
         $suppliedVerified->image_type         = is_array($request->input('image_type_no_item_code')) ? json_encode($request->input('image_type_no_item_code')) : json_encode([]);
         // $suppliedVerified->status             = "For Approval";
         $suppliedVerified->status             = "For Item Code Creation";
-      
+           
         // 6. Persist to MS SQL Server
         $suppliedVerified->save();
 
-
-
+        
       // 1. Find the existing record (e.g., by ID or item_code)
         // ==========================================
         // PROCESS 2: Find and Update existing AoModel
@@ -1505,6 +1505,7 @@ if ($aoModelRecord) {
 
 public function updateStatus(Request $request)
 {
+    dd($request);
     $validated = $request->validate([
         'status'        => 'required|string',
         'rfa_reference' => 'required|string',
@@ -1537,6 +1538,7 @@ public function updateStatus(Request $request)
             $assignToRoleId = 4; // artist
             break;
 
+                
         default:
             $assignToRoleId = null; // or set a fallback role ID
             break;
@@ -1621,6 +1623,7 @@ public function updateStatus(Request $request)
             'description'   => ($user?->name ?? 'System') . " updated status to {$statusRequest} for {$rfaReference}.",
             'ip_address'    => $request->ip(),
             'user_agent'    => $request->userAgent(),
+            
         ]);
 
         AuditLog::create([

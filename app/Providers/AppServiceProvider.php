@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use App\Enums\StatusEnum;
+use App\Models\AoModel;
+use App\Models\ArtWorkFileLinkTemp;
+use App\Models\AuditLog;
 use App\Models\BomCreation;
 use App\Models\PriceIndication;
 use App\Models\PriceIndicationItem;
+use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -13,6 +17,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use JeroenNoten\LaravelAdminLte\Events\BuildingMenu;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -104,13 +109,38 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Failed::class, function (Failed $event) {
             $email = $event->credentials['email'] ?? 'Unknown';
 
-            AuditLogger::audit(
-                event: 'failed_login',
-                auditable: $event->user,
-                metadata: ['attempted_email' => $email],
-                remarks: "Failed login attempt for email: {$email}"
-            );
+            // AuditLogger::audit(
+            //     event: 'failed_login',
+            //     auditable: $event->user,
+            //     metadata: ['attempted_email' => $email],
+            //     remarks: "Failed login attempt for email: {$email}"
+            // );
+
+            AuditLog::create([
+                // 'user_id'        => $user->id,
+                // 'rfa_reference'  => $rfaReference,
+                'auditable_type' => User::class,
+                // 'auditable_id'   => $modelId, // Changed from 0 to $modelId
+                'event'          => 'failed_login',
+                'metadata'       => ['attempted_email' => $email, ],
+                'remarks' =>"Failed Login attempt for emails: {$email}"
+            ]);
+
         });
+
+
+
+
+        //add side menu link
+    //     Event::listen(BuildingMenu::class, function (BuildingMenu $event) {
+    //     $event->menu->add([
+    //         'text'        => 'AO RFA File List',
+    //         'route'       => 'rfa_file_list',
+    //         'icon'        => 'far fa-fw fa-file',
+    //         'label'       => ArtWorkFileLinkTemp::count(),
+    //         'label_color' => 'danger',
+    //     ]);
+    // });
 
     }
 }

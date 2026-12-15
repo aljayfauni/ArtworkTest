@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\ArtWorkFileLinkTemp;
+
 return [
 
     /*
@@ -354,15 +356,16 @@ return [
             'route' => 'rfa_file_list',
             'icon' => 'far fa-fw fas fa-fw fa-file',
             'active' => [' getListRfaFile*'],
+             'label'       => ArtWorkFileLinkTemp::where('status', 'For Item Code Creation')->count(),
              'can' => 'is-admin',
         ],
-          [
-            'text' => ' GD SuperVisor File List',
-            'route' => 'gd_sv_supplied_list',
-            'icon' => 'far fa-fw fas fa-fw fa-file',
-            'active' => [' gd_sv_supplied_list*'],
-             'can' => 'is-admin',
-        ],
+        //   [
+        //     'text' => ' GD SuperVisor File List',
+        //     'route' => 'gd_sv_supplied_list',
+        //     'icon' => 'far fa-fw fas fa-fw fa-file',
+        //     'active' => [' gd_sv_supplied_list*'],
+        //      'can' => 'is-admin',
+        // ],
 
    
                    [

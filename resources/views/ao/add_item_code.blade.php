@@ -27,26 +27,35 @@
             </div>
 
                 {{-- add item code --}}
-@if(empty($item_detail->item_code))
+    @if(empty($item_detail->item_code))
     <div class="card border bg-light shadow-sm" style="border-radius: 12px;">
         <form id="addItemCodeForm">
             @csrf
-            <div class="card-body p-4">
-                <div class="form-group mb-3">
-                    <label for="item_code" class="font-weight-bold text-dark mb-2">Enter Item Code</label>
-                    <input type="text" name="item_code" id="item_code" class="form-control bg-white border" style="border-radius: 8px;" placeholder="Item Code" required>
-                </div>
+       <div class="card-body p-3 p-md-4">
+    <div class="row">
+        <div class="form-group col-12 col-md-12 mb-3">
+            <label class="text-uppercase text-xs text-muted font-weight-bold d-block">FACT Item Code Search</label>
+            <select name="fact_item_code" class="form-control select2-fact-item fact_item_code {{ $errors->has('fact_item_code') ? 'is-invalid' : '' }}" style="width: 100%;" data-placeholder="Search and select Item Code to auto-fill fields...">
+                <option value=""></option>
+            </select>
+        </div>
 
-                <!-- Hidden Inputs -->
-                <input type="hidden" name="rfa_reference" id="rfa_reference" value="{{ request()->segment(2) }}">
-                <input type="hidden" name="status" id="modalStatus">
+        <div class="form-group col-12 col-md-12 mb-3">
+            <label for="item_code" class="font-weight-bold text-dark mb-2 d-block">Enter Item Code</label>
+            <input type="text" name="item_code" id="item_code" class="form-control bg-white border" style="border-radius: 8px;" placeholder="Item Code" required>
+        </div>
+    </div>
 
-                <div class="text-right">
-                    <button type="submit" class="btn btn-primary btn-sm px-4 font-weight-bold" style="border-radius: 8px;" id="btnSaveItemCode">
-                        <i class="fas fa-save mr-1"></i> Save Item Code
-                    </button>
-                </div>
-            </div>
+    <!-- Hidden Inputs -->
+    <input type="hidden" name="rfa_reference" id="rfa_reference" value="{{ request()->segment(2) }}">
+    <input type="hidden" name="status" id="modalStatus">
+
+    <div class="text-right">
+        <button type="submit" class="btn btn-primary btn-sm px-4 font-weight-bold" style="border-radius: 8px;" id="btnSaveItemCode">
+            <i class="fas fa-save mr-1"></i> Save Item Code
+        </button>
+    </div>
+</div>
         </form>
     </div>
 @endif
@@ -554,6 +563,58 @@
         
          @include('partials.modal.supplied_file_verification_no_item_code')
 <script>
+$(document).ready(function () {
+    // Initialize for each card on page load
+    $('.card').each(function () {
+        initCardSelect2(this);
+    });
+});
+
+function initCardSelect2(card) {
+    // AJAX Item Search
+    $(card).find('.fact_item_code').select2({
+        theme: 'bootstrap4',
+        placeholder: 'Search and select Item Code to auto-fill fields...',
+        minimumInputLength: 2,
+        allowClear: true,
+        ajax: {
+            url: '{{ route("bom-creations.item-search") }}',
+            dataType: 'json',
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return Object.assign({ id: item.id, text: item.text }, item);
+                    })
+                };
+            },
+            cache: true
+        }
+    }).on('select2:select', function (e) {
+        let selectedData = e.params.data;
+        
+        // Use selectedData.id (or selectedData.item_code / selectedData.text depending on what your backend returns)
+        $(card).find('#item_code').val(selectedData.id);
+    }).on('select2:clear', function () {
+        // Optional: Clear the input if the user clears the Select2 selection
+        $(card).find('#item_code').val('');
+    });
+
+    // Email Select2 with Regex Validation
+    $(card).find('.select2-email').select2({
+        width: '100%',
+        tags: true,
+        tokenSeparators: [',', ' '],
+        placeholder: 'Select or type custom email...',
+        createTag: function (params) {
+            let term = $.trim(params.term);
+            let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailPattern.test(term) ? { id: term, text: term, newTag: true } : null;
+        }
+    });
+
+    $(card).find('.select2-fact').select2({ width: '100%' });
+}    
 $(document).on('click', '.btn-traffic-verify', function() {
     let $btn = $(this);
 
@@ -713,7 +774,7 @@ $('.btn-assess').on('click',  function () {
                     $('#modal_file_link').addClass('d-none');
                 }
 
-                Swal.fire({
+                Swal.fire({ 
                     toast: true,
                     position: 'top-end',
                     icon: 'success',

@@ -193,6 +193,8 @@ Assigned Specialist: {{ $log->properties['artist_name'] }}
 
 
 @endsection
+
+@section('js')
  <div class="modal fade" id="editRemarksModal" tabindex="-1" role="dialog" aria-labelledby="editRemarksModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form id="editRemarksForm" method="POST">
@@ -229,8 +231,8 @@ Assigned Specialist: {{ $log->properties['artist_name'] }}
         </form>
     </div>
 </div>   
-@section('js')
 <script>
+    
     // Live Clock Widget Engine
     $(function() {
         const $timeEl = $('#live-time');

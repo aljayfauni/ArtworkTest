@@ -151,7 +151,7 @@
                                                         </div>
                                                     @endif
 
-Use code with caution.
+
 @if($log->event === 'artist_assigned' && isset($log->properties['artist_name']))
 
 Assigned Specialist: {{ $log->properties['artist_name'] }}
